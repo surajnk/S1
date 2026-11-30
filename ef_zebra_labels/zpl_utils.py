@@ -55,6 +55,14 @@ def render(body, values):
 _XA_XZ = re.compile(r"\^X[AZ]", re.I)
 
 
+_SIZE_CMDS = re.compile(r"\^(?:LL|PW)\d+", re.I)
+
+
+def strip_size_commands(body):
+    """Remove ^LL / ^PW so the template's own label size is the one that applies."""
+    return _SIZE_CMDS.sub("", body or "")
+
+
 def normalize_body(body):
     """Make pasted ZPL fit the printer wrapper.
 

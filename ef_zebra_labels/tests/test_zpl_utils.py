@@ -24,6 +24,9 @@ class TestZplUtils(unittest.TestCase):
         self.assertEqual(zpl_utils.normalize_body("^XA\n^FDx^FS\n^XZ"), "^FDx^FS\n^PQ{{ copies }}")
         self.assertEqual(zpl_utils.normalize_body("^FDx^FS^PQ2"), "^FDx^FS^PQ2")
 
+    def test_strip_size_commands(self):
+        self.assertEqual(zpl_utils.strip_size_commands("^LH0,0^LL507^PW812^FDx^FS"), "^LH0,0^FDx^FS")
+
     def test_placeholders(self):
         self.assertEqual(zpl_utils.placeholders("{{ b }} {{a}} {{ b }}"), ["a", "b"])
 

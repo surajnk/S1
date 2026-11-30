@@ -36,6 +36,13 @@ class ZebraLabelTemplate(models.Model):
         help="Label ZPL without ^XA/^XZ. Use {{ name }} placeholders, defined in Variables.",
     )
     variable_ids = fields.One2many("zebra.label.template.variable", "template_id", string="Variables", copy=True)
+    label_width_in = fields.Float(
+        "Label Width (in)", digits=(6, 3),
+        help="Width across the print head, in inches. Leave 0 to use the printer's label size.")
+    label_height_in = fields.Float(
+        "Label Height (in)", digits=(6, 3),
+        help="Length along the feed direction, in inches. Leave 0 to use the printer's label size. "
+             "^LL / ^PW commands in the ZPL are ignored when a size is set here.")
     printer_id = fields.Many2one("zebra.printer", string="Default Printer")
     copies = fields.Integer("Default Copies", default=1)
 
@@ -61,6 +68,21 @@ class ZebraLabelTemplate(models.Model):
             if missing:
                 raise ValidationError(
                     _("Placeholders without a variable in %s: %s") % (tpl.code, ", ".join(missing)))
+
+    @api.constrains("label_width_in", "label_height_in")
+    def _check_label_size(self):
+        for tpl in self:
+            if tpl.label_width_in < 0 or tpl.label_height_in < 0:
+                raise ValidationError(_("The label size cannot be negative."))
+            if bool(tpl.label_width_in) != bool(tpl.label_height_in):
+                raise ValidationError(_("Set both the label width and height, or leave both at 0."))
+
+    def _size_mm(self):
+        """(width_mm, height_mm) of the template, or (None, None) to use the printer's size."""
+        self.ensure_one()
+        if self.label_width_in and self.label_height_in:
+            return self.label_width_in * 25.4, self.label_height_in * 25.4
+        return None, None
 
     @api.constrains("partner_path", "partner_id", "model_id")
     def _check_partner_path(self):
@@ -170,14 +192,18 @@ class ZebraLabelTemplate(models.Model):
         values = {var.name: var._evaluate(record) for var in self.variable_ids}
         values.update(overrides or {})
         values["copies"] = max(int(copies or 1), 1)
+        body = self.zpl_body
+        if self.label_width_in and self.label_height_in:
+            body = zpl_utils.strip_size_commands(body)
         try:
-            return zpl_utils.render(zpl_utils.normalize_body(self.zpl_body), values)
+            return zpl_utils.render(zpl_utils.normalize_body(body), values)
         except KeyError as e:
             raise UserError(_("Label %s needs values that are not defined: %s") % (self.code, e.args[0]))
 
     def print_record(self, record, printer, copies=1, overrides=None):
         self.ensure_one()
-        printer.print_label(self._render(record, copies, overrides))
+        width_mm, height_mm = self._size_mm()
+        printer.print_label(self._render(record, copies, overrides), width_mm, height_mm)
 
 
 class ZebraLabelTemplateVariable(models.Model):
