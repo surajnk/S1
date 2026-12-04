@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "EF Zebra Labels",
-    "version": "14.0.2.0.0",
+    "version": "14.0.2.1.0",
     "summary": "Label templates (ZPL + field mapping) for any model, per customer, printed through ef_zebra_print",
     "author": "Your Team",
     "license": "LGPL-3",

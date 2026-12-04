@@ -115,15 +115,18 @@ class ZebraPrinter(models.Model):
             _logger.exception("CUPS send failed for printer %s", self.name)
             raise UserError(_("Printing failed for %s: %s") % (self.name, e))
 
-    def _build_zpl_header_footer(self):
-        """Return (header, footer) ZPL strings per printer profile."""
+    def _build_zpl_header_footer(self, width_mm=None, height_mm=None):
+        """Return (header, footer) ZPL strings per printer profile.
+
+        width_mm / height_mm override the printer's own label size (used by label templates).
+        """
         self.ensure_one()
 
         # self.dpi is now "203" / "300" / "600", so cast to int
         dpi_val = int(self.dpi)
 
-        width_dots = mm_to_dots(self.label_width_mm, dpi_val)
-        height_dots = mm_to_dots(self.label_height_mm, dpi_val)
+        width_dots = mm_to_dots(width_mm or self.label_width_mm, dpi_val)
+        height_dots = mm_to_dots(height_mm or self.label_height_mm, dpi_val)
 
         darkness = min(max(self.darkness, 0), 30)
         speed = min(max(self.speed, 1), 14)
@@ -139,9 +142,10 @@ class ZebraPrinter(models.Model):
         footer = ["^XZ"]
         return "\n".join(header), "\n".join(footer)
 
-    def print_label(self, zpl_body):
+    def print_label(self, zpl_body, width_mm=None, height_mm=None):
         """
         zpl_body: string WITHOUT ^XA/^XZ.
+        width_mm / height_mm: label size to use instead of the printer's own.
         We'll wrap and send through lp -o raw to self.queue_name.
         """
         self.ensure_one()
@@ -149,7 +153,7 @@ class ZebraPrinter(models.Model):
         if not zpl_body or not zpl_body.strip():
             raise UserError(_("Empty ZPL body. Nothing to print."))
 
-        header, footer = self._build_zpl_header_footer()
+        header, footer = self._build_zpl_header_footer(width_mm, height_mm)
         final_zpl = f"{header}\n{zpl_body}\n{footer}"
 
         _logger.debug("Final ZPL for %s:\n%s", self.name, final_zpl)
