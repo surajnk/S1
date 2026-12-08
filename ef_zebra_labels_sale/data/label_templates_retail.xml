@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+
+    <!-- Retail / pack / case / skid labels. Link each template to its customer (Customer field). -->
+
+    <record id="label_template_art640" model="zebra.label.template">
+        <field name="name">Artistree Inc</field>
+        <field name="code">ART640</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">2.5</field>
+        <field name="label_height_in">1</field>
+        <field name="zpl_body"><![CDATA[^FX ARTISTREE INC (ART640)
+^LH0,0^CI0^FWN^LRN^FS
+^FO40,30^A0N,30,30^FD{{ po }}^FS
+^FO40,70^A0N,30,30^FD{{ part_desc }}^FS
+^FO40,110^A0N,30,30^FD{{ putups }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'part_desc', 'expression': '{product_id.default_code}'}),
+            (0, 0, {'name': 'po', 'expression': '{order_id.client_order_ref}'}),
+            (0, 0, {'name': 'putups', 'expression': '{uom_put_up:%g}'})]"/>
+    </record>
+
+    <record id="label_template_bra540" model="zebra.label.template">
+        <field name="name">BrandMuscle</field>
+        <field name="code">BRA540</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">2</field>
+        <field name="label_height_in">1.5</field>
+        <field name="zpl_body"><![CDATA[^FX BRANDMUSCLE (BRA540)
+^LH0,0^CI0^FWN^LRN^FS
+^FO30,30^A0N,25,35^FD{{ retail_part }}^FS
+^FO30,70^A0N,25,35^FD{{ retail_short }}^FS
+^FO30,110^A0N,25,35^FD{{ retail_size }}^FS
+^FO30,150^A0N,25,35^FD250 pcs^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'retail_part', 'expression': '{product_id.x_retail_part}'}),
+            (0, 0, {'name': 'retail_short', 'expression': '{product_id.x_retail_short_description}'}),
+            (0, 0, {'name': 'retail_size', 'expression': '{product_id.x_retail_size_desc}'})]"/>
+    </record>
+
+    <record id="label_template_her510" model="zebra.label.template">
+        <field name="name">Herff Jones - IN</field>
+        <field name="code">HER510</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">2.5</field>
+        <field name="label_height_in">1</field>
+        <field name="zpl_body"><![CDATA[^FX HERFF JONES - IN (HER510)
+^LH0,0^CI0^FWN^LRN^FS
+^FO30,30^A0N,25,35^FD{{ retail_short }}^FS
+^FO30,70^A0N,25,35^FD{{ retail_part }}^FS
+^FO30,110^A0N,25,35^FD{{ retail_size }}^FS
+^FO30,150^A0N,25,35^FD250 pcs^FS
+^FO253,150^A0N,25,35^FD{{ po }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'po', 'expression': '{order_id.client_order_ref}'}),
+            (0, 0, {'name': 'retail_part', 'expression': '{product_id.x_retail_part}'}),
+            (0, 0, {'name': 'retail_short', 'expression': '{product_id.x_retail_short_description}'}),
+            (0, 0, {'name': 'retail_size', 'expression': '{product_id.x_retail_size_desc}'})]"/>
+    </record>
+
+    <record id="label_template_jos515" model="zebra.label.template">
+        <field name="name">Josten's Printing &amp; Publishing TN</field>
+        <field name="code">JOS515</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">1.5</field>
+        <field name="zpl_body"><![CDATA[^FX JOSTEN'S PRINTING & PUBLISH TN (JOS515)
+^LH0,0^CI0^FWN^LRN^FS
+^FO20,50^A0N,30,40^FDPart # {{ ref1 }}^FS
+^FO330,30^A0N,20,70^BY3.0,2:1,100^BCN,60,N,N,N^FD{{ ref1 }}^FS
+^FO20,105^A0N,30,40^FD{{ part_desc }}^FS
+^FO20,145^A0N,30,40^FDPack: {{ putups }}^FS
+^FO20,210^A0N,30,40^FDPO # {{ po }}^FS
+^FO300,190^A0N,20,70^BY3.0,2:1,100^BCN,60,N,N,N^FD{{ po }}^FS
+^FO20,265^A0N,30,40^FDRun Date: {{ prod_date }}^FS
+^FO425,265^A0N,30,40^FDOrder: {{ order_name }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'order_name', 'expression': '{order_id.name}'}),
+            (0, 0, {'name': 'part_desc', 'expression': '{product_id.default_code}'}),
+            (0, 0, {'name': 'po', 'expression': '{order_id.client_order_ref}'}),
+            (0, 0, {'name': 'prod_date', 'expression': '{order_id.x_order_custom_del_date:%m/%d/%Y}'}),
+            (0, 0, {'name': 'putups', 'expression': '{uom_put_up:%g}'}),
+            (0, 0, {'name': 'ref1', 'expression': '{x_ref1}'})]"/>
+    </record>
+
+    <record id="label_template_kla500_pkg" model="zebra.label.template">
+        <field name="name">Klai-Co ID Products - Package</field>
+        <field name="code">KLA500-PKG</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">2</field>
+        <field name="zpl_body"><![CDATA[^FX KLAI-CO ID PRODUCTS - PACKAGE (KLA500-PKG)
+^LH0,0^CI0^FWN^LRN^FS
+^FO5,30^A0N,40,55^FB812,1,,C^FD{{ ref1 }}^FS
+^FO5,75^A0N,30,45^FB812,1,,C^FDBLACK LEATHERETTE COVER^FS
+^FO5,110^A0N,30,45^FB812,1,,C^FDLETTER SIZE^FS
+^FO5,140^GB810,0,5.5^FS
+^FO10,155^A0N,25,35^FB812,1,,,^FDThickness: 15pt^FS
+^FO413,155^A0N,25,35^FB812,1,,,^FDCorners: Square^FS
+^FO10,190^A0N,25,35^FB812,1,,,^FD{{ sheet_size }}^FS
+^FO413,190^A0N,25,35^FB812,1,,,^FDLot: Q12015TP^FS
+^FO10,225^A0N,25,35^FB812,1,,,^FDQty: 100 Sheets Per Pack^FS
+^FO413,225^A0N,25,35^FB812,1,,,^FDMade In U.S.A.^FS
+^FO5,265^GB810,0,5.5^FS
+^FO100,275^A0N,30,70^BY2.2,5:1,100^BCN,105,Y,N,N^FD378328^FS
+^FO500,275^A0N,30,70^BY2.2,5:1,100^BCN,105,Y,N,N^FD002798^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'ref1', 'expression': '{x_ref1}'}),
+            (0, 0, {'name': 'sheet_size', 'expression': '{x_customer_order_width:%g}x{x_customer_order_length:%g}'})]"/>
+    </record>
+
+    <record id="label_template_lin525_pack" model="zebra.label.template">
+        <field name="name">Lindenmeyr Munroe NJ - Pack</field>
+        <field name="code">LIN525-PACK</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">2.5</field>
+        <field name="label_height_in">1</field>
+        <field name="zpl_body"><![CDATA[^FX LINDENMEYR MUNROE NJ - PACK (LIN525-PACK)
+^LH0,0^CI0^FWN^LRN^FS
+^FO5,10^A0N,20,20^FB507,1,,C^FD{{ retail_desc }}^FS
+^FO5,40^A0N,20,20^FB507,1,,C^FD{{ retail_short }}^FS
+^FO5,70^A0N,20,20^FB507,1,,C^FD{{ retail_size }}^FS
+^FO125,95^A0N,20,70^BY2.0,2:1,100^BCN,60,N,N,N^FD{{ retail_barcode }}^FS
+^FO0,170^A0N,30,60^FB550,1,,C^FD{{ retail_barcode }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'retail_barcode', 'expression': '{product_id.x_retail_barcode}'}),
+            (0, 0, {'name': 'retail_desc', 'expression': '{product_id.x_retail_description}'}),
+            (0, 0, {'name': 'retail_short', 'expression': '{product_id.x_retail_short_description}'}),
+            (0, 0, {'name': 'retail_size', 'expression': '{product_id.x_retail_size_desc}'})]"/>
+    </record>
+
+    <record id="label_template_lin525_case" model="zebra.label.template">
+        <field name="name">Lindenmeyr Munroe NJ - Case/Skid</field>
+        <field name="code">LIN525-CASE</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">2</field>
+        <field name="zpl_body"><![CDATA[^FX LINDENMEYR MUNROE NJ - CASE/SKID (LIN525-CASE)
+^LH0,0^CI0^FWN^LRN^FS
+^FO20,20^A0N,40,50^FD{{ retail_barcode }}^FS
+^FO20,70^A0N,40,50^FD{{ retail_desc }}^FS
+^FO20,120^A0N,40,50^FD{{ retail_short }}^FS
+^FO20,160^A0N,35,45^FD{{ retail_size }}^FS
+^FO20,210^A0N,40,50^FD{{ retail_pack_label }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'retail_barcode', 'expression': '{product_id.x_retail_barcode}'}),
+            (0, 0, {'name': 'retail_desc', 'expression': '{product_id.x_retail_description}'}),
+            (0, 0, {'name': 'retail_pack_label', 'expression': '{product_id.x_retail_pack_label}'}),
+            (0, 0, {'name': 'retail_short', 'expression': '{product_id.x_retail_short_description}'}),
+            (0, 0, {'name': 'retail_size', 'expression': '{product_id.x_retail_size_desc}'})]"/>
+    </record>
+
+    <record id="label_template_sou540_pack" model="zebra.label.template">
+        <field name="name">Southwest Plastic Binding Co. - Pack</field>
+        <field name="code">SOU540-PACK</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">2.5</field>
+        <field name="label_height_in">1</field>
+        <field name="zpl_body"><![CDATA[^FX SOUTHWEST PLASTIC BINDING CO. - PACK (SOU540-PACK)
+^LH0,0^CI0^FWN^LRN^FS
+^FO0,30^A0N,30,30^FB507,1,,C^FD{{ color_size }}^FS
+^FO0,60^A0N,30,30^FB507,1,,C^FD{{ pack_text }}^FS
+^FO35,95^A0N,20,70^BY2.0,2:1,100^BCN,60,N,N,N^FD{{ retail_barcode }}^FS
+^FO0,170^A0N,30,60^FB507,1,,C^FD{{ retail_barcode }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'color_size', 'expression': '{product_id.x_retail_description} {product_id.x_retail_size_desc}'}),
+            (0, 0, {'name': 'pack_text', 'expression': '{product_id.x_retail_pack_size} Sheets'}),
+            (0, 0, {'name': 'retail_barcode', 'expression': '{product_id.x_retail_barcode}'})]"/>
+    </record>
+
+    <record id="label_template_sou540_case" model="zebra.label.template">
+        <field name="name">Southwest Plastic Binding Co. - Case</field>
+        <field name="code">SOU540-CASE</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">2.5</field>
+        <field name="label_height_in">1</field>
+        <field name="zpl_body"><![CDATA[^FX SOUTHWEST PLASTIC BINDING CO. - CASE (SOU540-CASE)
+^LH0,0^CI0^FWN^LRN^FS
+^FO0,30^A0N,30,30^FB507,1,,C^FD{{ color_size }}^FS
+^FO0,60^A0N,30,30^FB507,1,,C^FD{{ case_text }}^FS
+^FO35,95^A0N,20,70^BY2.0,2:1,100^BCN,60,N,N,N^FD{{ retail_barcode }}^FS
+^FO0,170^A0N,30,60^FB507,1,,C^FD{{ retail_barcode }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'case_text', 'expression': '{product_id.x_retail_packbox} Packs of {product_id.x_retail_pack_size} Sheets'}),
+            (0, 0, {'name': 'color_size', 'expression': '{product_id.x_retail_description} {product_id.x_retail_size_desc}'}),
+            (0, 0, {'name': 'retail_barcode', 'expression': '{product_id.x_retail_barcode}'})]"/>
+    </record>
+
+    <record id="label_template_sou540_skid" model="zebra.label.template">
+        <field name="name">Southwest Plastic Binding Co. - Skid</field>
+        <field name="code">SOU540-SKID</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">8</field>
+        <field name="zpl_body"><![CDATA[^FX SOUTHWEST PLASTIC BINDING CO. - SKID (SOU540-SKID)
+^LH0,0^CI0^FWN^LRN^FS
+^FO550,0^A0R,75,90^FB1624,1,,C^FD{{ color_size }}^FS
+^FO250,320^A0R,60,50^BY5.0,2:1,120^BCR,150,N,N,N^FD{{ retail_barcode }}^FS
+^FO150,0^A0R,75,90^FB1624,1,,C^FD{{ retail_barcode }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'color_size', 'expression': '{product_id.x_retail_description} {product_id.x_retail_size_desc}'}),
+            (0, 0, {'name': 'retail_barcode', 'expression': '{product_id.x_retail_barcode}'})]"/>
+    </record>
+
+</odoo>
