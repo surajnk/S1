@@ -43,6 +43,7 @@
                             <field name="label_height_in"/>
                             <field name="printer_id"/>
                             <field name="copies"/>
+                            <field name="single_print"/>
                             <field name="sequence"/>
                         </group>
                     </group>
@@ -59,6 +60,21 @@
                                 <tree editable="bottom">
                                     <field name="name"/>
                                     <field name="expression" placeholder="{order_id.client_order_ref}"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Inputs" name="inputs">
+                            <div class="text-muted">
+                                Text the user types in the print wizard. Use each name in the ZPL as {{ name }}.
+                                A line left empty prints nothing.
+                            </div>
+                            <field name="input_ids" nolabel="1">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="label"/>
+                                    <field name="max_length"/>
+                                    <field name="required"/>
                                 </tree>
                             </field>
                         </page>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+
+    <record id="label_template_location" model="zebra.label.template">
+        <field name="name">Location</field>
+        <field name="code">LOCATION</field>
+        <field name="model_id" ref="stock.model_stock_location"/>
+        <field name="sequence">10</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">6</field>
+        <field name="zpl_body"><![CDATA[^FX LOCATION
+^LH0,0^FWN^LRN^FS
+^BY10,3:1,10
+^FT200,20^A0N,160,120^BCR,600,Y,N,N^FD{{ location }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'location', 'expression': '{complete_name}'})]"/>
+    </record>
+
+    <record id="label_template_freeform" model="zebra.label.template">
+        <field name="name">Free-Form</field>
+        <field name="code">FREEFORM</field>
+        <field name="model_id" ref="stock.model_stock_location"/>
+        <field name="sequence">20</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">8</field>
+        <field name="single_print" eval="True"/>
+        <field name="zpl_body"><![CDATA[^FX FREE-FORM
+^LH0,0^FWN^LRN^FS
+^FT175,1624^A0B,120,80^CI0^FD{{ line1 }}^FS
+^FT375,1624^A0B,120,80^CI0^FD{{ line2 }}^FS
+^FT575,1624^A0B,120,80^CI0^FD{{ line3 }}^FS
+^FT750,1624^A0B,120,80^CI0^FD{{ line4 }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="input_ids" eval="[
+            (0, 0, {'sequence': 10, 'name': 'line1', 'label': 'Line 1', 'max_length': 20}),
+            (0, 0, {'sequence': 20, 'name': 'line2', 'label': 'Line 2', 'max_length': 20}),
+            (0, 0, {'sequence': 30, 'name': 'line3', 'label': 'Line 3', 'max_length': 20}),
+            (0, 0, {'sequence': 40, 'name': 'line4', 'label': 'Line 4', 'max_length': 20})]"/>
+    </record>
+
+</odoo>

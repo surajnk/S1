@@ -2,7 +2,7 @@
 import json
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class ZebraLabelWizard(models.TransientModel):
@@ -21,6 +21,20 @@ class ZebraLabelWizard(models.TransientModel):
         "Item Quantity",
         help="Quantity printed on the label ({{ item_qty }}). Leave 0 to use the record's own quantity.",
     )
+    input_ids = fields.One2many("zebra.label.wizard.input", "wizard_id", string="Label Text")
+    has_inputs = fields.Boolean(compute="_compute_has_inputs")
+
+    @api.depends("template_id")
+    def _compute_has_inputs(self):
+        for wiz in self:
+            wiz.has_inputs = bool(wiz.template_id.input_ids)
+
+    def _input_commands(self):
+        return [(5, 0, 0)] + [
+            (0, 0, {"sequence": inp.sequence, "name": inp.name, "label": inp.label,
+                    "max_length": inp.max_length, "required": inp.required})
+            for inp in self.template_id.input_ids
+        ]
 
     @api.onchange("template_id")
     def _onchange_template_id(self):
@@ -28,22 +42,26 @@ class ZebraLabelWizard(models.TransientModel):
             self.printer_id = self.template_id.printer_id
         if self.template_id.copies:
             self.copies = self.template_id.copies
+        self.input_ids = self._input_commands()
 
     @api.model
     def open_for(self, records):
-        context = {
+        """Open the print wizard for records, with the customer's label preselected when clear."""
+        template = self.env["zebra.label.template"]._best_for(records)
+        wizard = self.create({
+            "res_model": records._name,
+            "res_ids": json.dumps(records.ids),
+            "template_id": template.id or False,
+            "printer_id": template.printer_id.id or self.env["zebra.printer"].search([], limit=1).id,
+            "copies": template.copies or 1,
+        }) if template else None
+        if wizard:
+            wizard.input_ids = wizard._input_commands()
+        context = {} if wizard else {
             "default_res_model": records._name,
             "default_res_ids": json.dumps(records.ids),
         }
-        # preselect the customer's label when every record agrees on it
-        template = self.env["zebra.label.template"]._best_for(records)
-        if template:
-            context["default_template_id"] = template.id
-            if template.printer_id:
-                context["default_printer_id"] = template.printer_id.id
-            if template.copies:
-                context["default_copies"] = template.copies
-        return {
+        action = {
             "type": "ir.actions.act_window",
             "name": _("Print Label"),
             "res_model": self._name,
@@ -51,24 +69,57 @@ class ZebraLabelWizard(models.TransientModel):
             "target": "new",
             "context": context,
         }
+        if wizard:
+            action["res_id"] = wizard.id
+        return action
 
     def action_print(self):
         self.ensure_one()
         records = self.env[self.res_model].browse(json.loads(self.res_ids)).exists()
         if not records:
             raise UserError(_("Nothing to print."))
-        if self.template_id.model_name != self.res_model:
-            raise UserError(_("Label %s is not for these records.") % self.template_id.code)
+        template = self.template_id
+        if template.model_name != self.res_model:
+            raise UserError(_("Label %s is not for these records.") % template.code)
+        inputs = {line.name: " ".join((line.value or "").split()) for line in self.input_ids}
+        for line in self.input_ids:
+            if line.required and not inputs[line.name]:
+                raise UserError(_("'%s' is required.") % line.label)
+        if self.input_ids and not any(inputs.values()):
+            raise UserError(_("Fill in at least one line."))
+        if template.single_print:
+            records = records[:1]
         overrides = {"item_qty": "%g" % self.item_qty} if self.item_qty else None
         for rec in records:
-            self.template_id.print_record(rec, self.printer_id, self.copies, overrides)
+            template.print_record(rec, self.printer_id, self.copies, overrides, inputs)
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
             "params": {
                 "title": _("Label sent"),
-                "message": _("%s sent to %s") % (self.template_id.code, self.printer_id.name),
+                "message": _("%s sent to %s") % (template.code, self.printer_id.name),
                 "type": "success",
                 "next": {"type": "ir.actions.act_window_close"},
             },
         }
+
+
+class ZebraLabelWizardInput(models.TransientModel):
+    _name = "zebra.label.wizard.input"
+    _description = "Print Zebra Label - Text Line"
+    _order = "sequence, id"
+
+    wizard_id = fields.Many2one("zebra.label.wizard", ondelete="cascade", index=True)
+    sequence = fields.Integer()
+    name = fields.Char()
+    label = fields.Char()
+    max_length = fields.Integer()
+    required = fields.Boolean()
+    value = fields.Char()
+
+    @api.constrains("value", "max_length")
+    def _check_length(self):
+        for line in self:
+            if line.max_length and len(line.value or "") > line.max_length:
+                raise ValidationError(
+                    _("%s: at most %s characters (you typed %s).") % (line.label, line.max_length, len(line.value)))
