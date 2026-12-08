@@ -43,6 +43,13 @@ class ZebraLabelTemplate(models.Model):
         "Label Height (in)", digits=(6, 3),
         help="Length along the feed direction, in inches. Leave 0 to use the printer's label size. "
              "^LL / ^PW commands in the ZPL are ignored when a size is set here.")
+    input_ids = fields.One2many(
+        "zebra.label.template.input", "template_id", string="Inputs", copy=True,
+        help="Text the user types in the print wizard (for labels whose text is not stored in Odoo).")
+    single_print = fields.Boolean(
+        "Print Once",
+        help="Print one run of labels however many records are selected. For labels that do not "
+             "depend on the record, such as free-form text.")
     printer_id = fields.Many2one("zebra.printer", string="Default Printer")
     copies = fields.Integer("Default Copies", default=1)
 
@@ -60,11 +67,12 @@ class ZebraLabelTemplate(models.Model):
         if self.model_id and not self.partner_path:
             self.partner_path = self._partner_path_for_model(self.model_id.model)
 
-    @api.constrains("zpl_body", "variable_ids")
+    @api.constrains("zpl_body", "variable_ids", "input_ids")
     def _check_placeholders(self):
         for tpl in self:
             used = set(zpl_utils.placeholders(tpl.zpl_body)) - BUILTIN_PLACEHOLDERS
-            missing = sorted(used - set(tpl.variable_ids.mapped("name")))
+            defined = set(tpl.variable_ids.mapped("name")) | set(tpl.input_ids.mapped("name"))
+            missing = sorted(used - defined)
             if missing:
                 raise ValidationError(
                     _("Placeholders without a variable in %s: %s") % (tpl.code, ", ".join(missing)))
@@ -109,7 +117,7 @@ class ZebraLabelTemplate(models.Model):
     def action_sync_variables(self):
         """Create a variable line for every placeholder of the ZPL that has none."""
         for tpl in self:
-            known = set(tpl.variable_ids.mapped("name"))
+            known = set(tpl.variable_ids.mapped("name")) | set(tpl.input_ids.mapped("name"))
             for name in zpl_utils.placeholders(tpl.zpl_body):
                 if name not in known and name not in BUILTIN_PLACEHOLDERS:
                     # empty expression prints nothing until the field mapping is filled in
@@ -184,12 +192,14 @@ class ZebraLabelTemplate(models.Model):
         return self.browse()
 
     # -- rendering ---------------------------------------------------------------------------
-    def _render(self, record, copies=1, overrides=None):
-        """ZPL body (no ^XA/^XZ) for record."""
+    def _render(self, record, copies=1, overrides=None, inputs=None):
+        """ZPL body (no ^XA/^XZ) for record. inputs: {name: text} typed by the user."""
         self.ensure_one()
         if record._name != self.model_name:
             raise UserError(_("Template %s prints %s records, not %s.") % (self.code, self.model_name, record._name))
         values = {var.name: var._evaluate(record) for var in self.variable_ids}
+        values.update({inp.name: "" for inp in self.input_ids})
+        values.update(inputs or {})
         values.update(overrides or {})
         values["copies"] = max(int(copies or 1), 1)
         body = self.zpl_body
@@ -200,10 +210,10 @@ class ZebraLabelTemplate(models.Model):
         except KeyError as e:
             raise UserError(_("Label %s needs values that are not defined: %s") % (self.code, e.args[0]))
 
-    def print_record(self, record, printer, copies=1, overrides=None):
+    def print_record(self, record, printer, copies=1, overrides=None, inputs=None):
         self.ensure_one()
         width_mm, height_mm = self._size_mm()
-        printer.print_label(self._render(record, copies, overrides), width_mm, height_mm)
+        printer.print_label(self._render(record, copies, overrides, inputs), width_mm, height_mm)
 
 
 class ZebraLabelTemplateVariable(models.Model):
@@ -243,3 +253,26 @@ class ZebraLabelTemplateVariable(models.Model):
             return zpl_utils.expand(self.expression, lambda path: self.template_id._resolve(record, path))
         except ValueError as e:
             raise UserError(_("Variable %s: %s") % (self.name, e))
+
+
+class ZebraLabelTemplateInput(models.Model):
+    _name = "zebra.label.template.input"
+    _description = "Zebra Label Template Input"
+    _order = "sequence, id"
+
+    template_id = fields.Many2one("zebra.label.template", required=True, ondelete="cascade", index=True)
+    sequence = fields.Integer(default=10)
+    name = fields.Char("Placeholder", required=True, help="Used in the ZPL as {{ name }}")
+    label = fields.Char("Prompt", required=True, help="Shown to the user in the print wizard.")
+    max_length = fields.Integer("Max Characters", help="0 means no limit.")
+    required = fields.Boolean()
+
+    _sql_constraints = [("name_uniq", "unique(template_id, name)", "Input names must be unique per template.")]
+
+    @api.constrains("name")
+    def _check_name(self):
+        for inp in self:
+            if not inp.name.isidentifier() or inp.name in BUILTIN_PLACEHOLDERS:
+                raise ValidationError(_("'%s' is not a valid placeholder name.") % inp.name)
+            if inp.name in inp.template_id.variable_ids.mapped("name"):
+                raise ValidationError(_("'%s' is already a variable of this template.") % inp.name)

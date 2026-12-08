@@ -4,3 +4,6 @@ access_zebra_label_template_user,Zebra Label Template User,model_zebra_label_tem
 access_zebra_label_template_admin,Zebra Label Template Admin,model_zebra_label_template,base.group_system,1,1,1,1
 access_zebra_label_template_variable_user,Zebra Label Variable User,model_zebra_label_template_variable,base.group_user,1,0,0,0
 access_zebra_label_template_variable_admin,Zebra Label Variable Admin,model_zebra_label_template_variable,base.group_system,1,1,1,1
+access_zebra_label_wizard_input_user,Zebra Label Wizard Input User,model_zebra_label_wizard_input,base.group_user,1,1,1,1
+access_zebra_label_template_input_user,Zebra Label Template Input User,model_zebra_label_template_input,base.group_user,1,0,0,0
+access_zebra_label_template_input_admin,Zebra Label Template Input Admin,model_zebra_label_template_input,base.group_system,1,1,1,1
