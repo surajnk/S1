@@ -26,8 +26,11 @@ class StockRule(models.Model):
             source_sale = source_sale[0]
             calendar = source_sale.warehouse_id.calendar_id
             date_requirement = source_sale.commitment_date or source_sale.expected_date
-            date_requirement = date_requirement - relativedelta(days=company_id.security_lead)
-            date_requirement = calendar.plan_hours(-1, date_requirement, True)
+            if date_requirement:
+                date_requirement = date_requirement - relativedelta(days=company_id.security_lead)
+                # The warehouse may have no Working Schedule; plan_hours needs a singleton calendar
+                if calendar:
+                    date_requirement = calendar.plan_hours(-1, date_requirement, True)
         source_mo = self.env['mrp.production'].search([('name', '=', origin)], limit=1)
         if source_mo:
             confirmed_date = source_mo.x_mrp_confirmed_date or fields.Date.to_date(source_mo.date_planned_start_pivot)
