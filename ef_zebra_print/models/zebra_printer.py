@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import logging
 import re
+import socket
 import subprocess
 
 from odoo import api, fields, models, _
@@ -99,6 +100,7 @@ class ZebraPrinter(models.Model):
         cmd = ["lp"]
         server = (self.cups_server or "").strip()
         if server:
+            self._check_server_reachable(server)
             cmd += ["-h", server]  # remote print server: no local queue needed
         cmd += ["-d", self.queue_name, "-o", "raw"]
 
@@ -114,6 +116,23 @@ class ZebraPrinter(models.Model):
         except Exception as e:
             _logger.exception("CUPS send failed for printer %s", self.name)
             raise UserError(_("Printing failed for %s: %s") % (self.name, e))
+
+    @staticmethod
+    def _check_server_reachable(server):
+        """Fail with a readable message when the print server's CUPS port cannot be reached.
+
+        The lp command only says things like 'No such file or directory' in that case.
+        """
+        host, _sep, port = server.partition(":")
+        port = int(port or 631)
+        try:
+            with socket.create_connection((host, port), timeout=5):
+                pass
+        except OSError as e:
+            raise UserError(_(
+                "Cannot reach the print server %(host)s on port %(port)s (%(error)s). "
+                "Check that CUPS on that server accepts network connections and that the firewall "
+                "allows this Odoo server to connect.") % {"host": host, "port": port, "error": e})
 
     def _build_zpl_header_footer(self, width_mm=None, height_mm=None):
         """Return (header, footer) ZPL strings per printer profile.
