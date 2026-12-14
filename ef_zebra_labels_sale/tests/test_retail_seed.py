@@ -43,14 +43,21 @@ class TestRetailSeed(unittest.TestCase):
                 self.assertNotIn(cmd, body, code)
             self.assertTrue(body.rstrip().endswith("^PQ{{ copies }}"), code)
 
-    def test_plain_text_lines_are_prefilled_inputs(self):
-        expected = {"BRA540": 1, "HER510": 1, "KLA500-PKG": 9}
-        for code, count in expected.items():
-            ev = self.recs[code][0]("input_ids").get("eval")
-            self.assertEqual(len(re.findall(r"'default_value': '[^']+'", ev)), count, code)
-        self.assertIn("'default_value': 'Lot: Q12015TP'", self.recs["KLA500-PKG"][0]("input_ids").get("eval"))
-        for fixed in ("LEATHERETTE", "Q12015TP", "250 pcs", "378328", "002798"):
-            self.assertNotIn(fixed, self.recs["KLA500-PKG"][0]("zpl_body").text)
+    def test_handwritten_lines_print_blank(self):
+        # "Plain text" lines are filled in by hand: no placeholder, no input, just a blank to write on
+        for code in ("BRA540", "HER510", "KLA500-PKG"):
+            f = self.recs[code][0]
+            self.assertIsNone(f("input_ids"), code)
+        for code in ("BRA540", "HER510"):
+            self.assertIn("^FD____________^FS", self.recs[code][0]("zpl_body").text)
+        body = self.recs["KLA500-PKG"][0]("zpl_body").text
+        for caption in ("Thickness: ______", "Corners: ______", "Lot: ______", "Qty: _____ Sheets Per Pack"):
+            self.assertIn("^FD%s^FS" % caption, body)
+        for typed in ("LEATHERETTE", "Q12015TP", "250 pcs", "15pt", "Square", "U.S.A."):
+            self.assertNotIn(typed, body)
+        # barcodes cannot be handwritten: they stay as printed values
+        self.assertIn("^FD378328^FS", body)
+        self.assertIn("^FD002798^FS", body)
 
     def test_variable_sources_use_known_syntax(self):
         for code, (f, _rec) in self.recs.items():
