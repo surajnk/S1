@@ -266,6 +266,8 @@ class ZebraLabelTemplateInput(models.Model):
     label = fields.Char("Prompt", required=True, help="Shown to the user in the print wizard.")
     max_length = fields.Integer("Max Characters", help="0 means no limit.")
     required = fields.Boolean()
+    default_value = fields.Char(
+        "Default Text", help="Prefilled in the print wizard. The user can change it for each print.")
 
     _sql_constraints = [("name_uniq", "unique(template_id, name)", "Input names must be unique per template.")]
 

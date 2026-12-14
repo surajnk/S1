@@ -32,6 +32,8 @@ class TestRetailSeed(unittest.TestCase):
             body = f("zpl_body").text
             used = set(re.findall(r"\{\{\s*(\w+)\s*\}\}", body)) - {"copies"}
             defined = set(re.findall(r"'name': '(\w+)'", f("variable_ids").get("eval")))
+            if f("input_ids") is not None:
+                defined |= set(re.findall(r"'name': '(\w+)'", f("input_ids").get("eval")))
             self.assertEqual(used, defined, code)
 
     def test_no_wrapper_or_size_commands(self):
@@ -40,6 +42,15 @@ class TestRetailSeed(unittest.TestCase):
             for cmd in ("^XA", "^XZ", "^LL", "^PW"):
                 self.assertNotIn(cmd, body, code)
             self.assertTrue(body.rstrip().endswith("^PQ{{ copies }}"), code)
+
+    def test_plain_text_lines_are_prefilled_inputs(self):
+        expected = {"BRA540": 1, "HER510": 1, "KLA500-PKG": 9}
+        for code, count in expected.items():
+            ev = self.recs[code][0]("input_ids").get("eval")
+            self.assertEqual(len(re.findall(r"'default_value': '[^']+'", ev)), count, code)
+        self.assertIn("'default_value': 'Lot: Q12015TP'", self.recs["KLA500-PKG"][0]("input_ids").get("eval"))
+        for fixed in ("LEATHERETTE", "Q12015TP", "250 pcs", "378328", "002798"):
+            self.assertNotIn(fixed, self.recs["KLA500-PKG"][0]("zpl_body").text)
 
     def test_variable_sources_use_known_syntax(self):
         for code, (f, _rec) in self.recs.items():
