@@ -10,7 +10,7 @@ class AccountPaymentRegister(models.TransientModel):
     _inherit = "account.payment.register"
 
     invoice_id = fields.Many2one(comodel_name="account.move", string="Invoice")
-    discount_amt = fields.Monetary(store=True)
+    discount_amt = fields.Monetary(string="Discount Amount", store=True)
     invoice_ids = fields.Many2many(comodel_name="account.move", string="Invoice")
 
     @api.model
