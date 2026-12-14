@@ -32,7 +32,8 @@ class ZebraLabelWizard(models.TransientModel):
     def _input_commands(self):
         return [(5, 0, 0)] + [
             (0, 0, {"sequence": inp.sequence, "name": inp.name, "label": inp.label,
-                    "max_length": inp.max_length, "required": inp.required})
+                    "max_length": inp.max_length, "required": inp.required,
+                    "value": inp.default_value or ""})
             for inp in self.template_id.input_ids
         ]
 

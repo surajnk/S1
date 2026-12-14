@@ -73,6 +73,7 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>
                                     <field name="label"/>
+                                    <field name="default_value"/>
                                     <field name="max_length"/>
                                     <field name="required"/>
                                 </tree>

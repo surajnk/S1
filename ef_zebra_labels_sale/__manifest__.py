@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "EF Zebra Labels - Sales",
-    "version": "14.0.2.1.0",
+    "version": "14.0.2.2.0",
     "summary": "Customer label templates for sale order lines (starter set: INT505, CRE500, CAR635, ECO515, ECO525, SHE570)",
     "author": "Your Team",
     "license": "LGPL-3",
