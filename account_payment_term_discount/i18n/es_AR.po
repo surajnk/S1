@@ -67,7 +67,7 @@ msgstr "Descuento (%)"
 
 #. module: account_payment_term_discount
 #: model:ir.model.fields,field_description:account_payment_term_discount.field_account_payment_register__discount_amt
-msgid "Discount Amt"
+msgid "Discount Amount"
 msgstr "Descuento Amt"
 
 #. module: account_payment_term_discount
