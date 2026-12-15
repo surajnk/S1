@@ -8,3 +8,4 @@ from . import stock_move
 from . import project_mrequest
 from . import nmfc_density_class
 from . import product_category
+from . import stock_quant
