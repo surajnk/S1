@@ -82,4 +82,34 @@
               action="action_zebra_printer"
               sequence="20"/>
 
+    <!-- User preferences (read-only for the user) and user form (admin): printers and default -->
+    <record id="view_users_form_simple_modif_zebra" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.zebra</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='preferences']" position="after">
+                <group name="zebra_printing" string="Zebra Printing">
+                    <field name="zebra_printer_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="zebra_printer_id" readonly="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_form_zebra" model="ir.ui.view">
+        <field name="name">res.users.form.zebra</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='preferences']" position="after">
+                <group name="zebra_printing" string="Zebra Printing">
+                    <field name="zebra_printer_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    <field name="zebra_printer_id" options="{'no_create': True}"
+                           domain="[('id', 'in', zebra_printer_ids)]"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>
