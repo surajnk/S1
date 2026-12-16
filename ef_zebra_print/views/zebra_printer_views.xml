@@ -82,4 +82,31 @@
               action="action_zebra_printer"
               sequence="20"/>
 
+    <!-- User preferences (own) and user form (admin): default printer -->
+    <record id="view_users_form_simple_modif_zebra" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.zebra</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='preferences']" position="after">
+                <group name="zebra_printing" string="Zebra Printing">
+                    <field name="zebra_printer_id" readonly="0" options="{'no_create': True}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_form_zebra" model="ir.ui.view">
+        <field name="name">res.users.form.zebra</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='preferences']" position="after">
+                <group name="zebra_printing" string="Zebra Printing">
+                    <field name="zebra_printer_id" options="{'no_create': True}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>

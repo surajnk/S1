@@ -14,7 +14,7 @@ class ZebraLabelWizard(models.TransientModel):
     template_id = fields.Many2one("zebra.label.template", string="Label", required=True)
     printer_id = fields.Many2one(
         "zebra.printer", string="Printer", required=True,
-        default=lambda self: self.env["zebra.printer"].search([], limit=1),
+        default=lambda self: self._default_printer(),
     )
     copies = fields.Integer("Copies", default=1, required=True)
     item_qty = fields.Float(
@@ -23,6 +23,17 @@ class ZebraLabelWizard(models.TransientModel):
     )
     input_ids = fields.One2many("zebra.label.wizard.input", "wizard_id", string="Label Text")
     has_inputs = fields.Boolean(compute="_compute_has_inputs")
+
+    @api.model
+    def _default_printer(self, template=None):
+        """The user's own printer, else the template's, else the first printer."""
+        Printer = self.env["zebra.printer"]
+        user_printer = self.env.user.zebra_printer_id
+        if user_printer.active:
+            return user_printer
+        if template and template.printer_id.active:
+            return template.printer_id
+        return Printer.search([], limit=1)
 
     @api.depends("template_id")
     def _compute_has_inputs(self):
@@ -39,8 +50,7 @@ class ZebraLabelWizard(models.TransientModel):
 
     @api.onchange("template_id")
     def _onchange_template_id(self):
-        if self.template_id.printer_id:
-            self.printer_id = self.template_id.printer_id
+        self.printer_id = self._default_printer(self.template_id)
         if self.template_id.copies:
             self.copies = self.template_id.copies
         self.input_ids = self._input_commands()
@@ -53,7 +63,7 @@ class ZebraLabelWizard(models.TransientModel):
             "res_model": records._name,
             "res_ids": json.dumps(records.ids),
             "template_id": template.id or False,
-            "printer_id": template.printer_id.id or self.env["zebra.printer"].search([], limit=1).id,
+            "printer_id": self._default_printer(template).id,
             "copies": template.copies or 1,
         }) if template else None
         if wizard:
