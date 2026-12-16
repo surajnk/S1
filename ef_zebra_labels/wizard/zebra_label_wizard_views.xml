@@ -11,7 +11,9 @@
                     <field name="res_ids" invisible="1"/>
                     <field name="template_id" options="{'no_create': True}"
                            domain="[('model_name', '=', res_model)]"/>
-                    <field name="printer_id" options="{'no_create': True}"/>
+                    <field name="allowed_printer_ids" invisible="1"/>
+                    <field name="printer_id" options="{'no_create': True}"
+                           domain="[('id', 'in', allowed_printer_ids)]"/>
                     <field name="copies"/>
                     <field name="item_qty"/>
                     <field name="has_inputs" invisible="1"/>
