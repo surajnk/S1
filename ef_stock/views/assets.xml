@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="assets_backend" name="ef_stock assets" inherit_id="web.assets_backend">
+        <xpath expr="." position="inside">
+            <script type="text/javascript" src="/ef_stock/static/src/js/list_controller_save_guard.js"/>
+        </xpath>
+    </template>
+</odoo>

@@ -10,7 +10,7 @@
     'author': 'ATC ONLINE LLP',
     'company': 'ATC ONLINE LLP',
     'maintainer': 'Suraj',
-    'version': '14.0.0.1',
+    'version': '14.0.0.2',
     'depends': ['sale_management', 'ef_product', 'mrp', 'stock', 'branch', 'custom_partner', 'mrequest', 'inherit_mrp'],
     'data': [
         'security/ir.model.access.csv',
@@ -21,6 +21,7 @@
         'views/report_view.xml',
         'views/product_replenish_view.xml',
         'views/stock_picking_view.xml',
+        'views/assets.xml',
         'views/stock_quant_view.xml',
         'views/res_config_settings_views.xml',
         'views/ef_stock_view.xml',
