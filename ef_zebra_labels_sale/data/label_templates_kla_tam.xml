@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="label_template_kla500_case" model="zebra.label.template">
+        <field name="name">Klai-Co ID Products - Case</field>
+        <field name="code">KLA500-CASE</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">2</field>
+        <field name="copies">10</field>
+        <field name="copies_divisor">10</field>
+        <field name="zpl_body"><![CDATA[^FX KLAI-CO ID PRODUCTS - CASE (KLA500-CASE), one label per 10 pack labels
+^LH0,0^CI0^FWN^LRN^FS
+^FO5,30^A0N,20,35^FB812,1,,,^FDSKU # 378328^FS
+^FO5,75^A0N,30,70^BY2.4,5:1,100^BCN,105,Y,N,N^FD378328^FS
+^FO275,30^A0N,30,45^FB812,1,,,^FDEach Master Case Contains^FS
+^FO275,100^A0N,40,55^FB812,1,,,^FDBLACK LEATHERETTE^FS
+^FO275,140^A0N,40,55^FB812,1,,,^FDCOVERS (15PT)^FS
+^FO275,290^A0N,25,40^FB812,1,,,^FDCONTAINS^FS
+^FO275,325^A0N,25,40^FB812,1,,,^FD10 PACKS OF 100^FS
+^FO600,275^A0N,30,70^BY2.4,5:1,100^BCN,105,Y,N,N^FD10^FS
+^PQ{{ copies }}]]></field>
+    </record>
+
+    <record id="label_template_tam500_case" model="zebra.label.template">
+        <field name="name">T America Products - Case</field>
+        <field name="code">TAM500-CASE</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">2</field>
+        <field name="zpl_body"><![CDATA[^FX T AMERICA PRODUCTS - CASE (TAM500-CASE)
+^LH0,0^CI0^FWN^LRN^FS
+^FO0,15^A0N,40,40^FB812,1,,C^FDCOMP COVERS^FS
+^FO5,50^GB810,1,2,,1^FS
+^FO40,70^A0N,50,35^FB812,1,,^FDDescription: {{ color }}^FS
+^FO40,140^A0N,50,35^FB812,1,,^FDSize: {{ size }}^FS
+^FO40,210^A0N,50,35^FB812,1,,^FDQuantity: {{ packs }} PACKS^FS
+^FO40,280^A0N,50,35^FB812,1,,^FDWeight: {{ weight }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'color', 'expression': '{product_id.x_retail_description}'}),
+            (0, 0, {'name': 'size', 'expression': '{product_id.x_retail_size_desc}'}),
+            (0, 0, {'name': 'packs', 'expression': '{product_id.x_retail_packbox}'}),
+            (0, 0, {'name': 'weight', 'expression': '{zebra_box_weight_text}'})]"/>
+    </record>
+
+    <record id="label_template_tam500_pack" model="zebra.label.template">
+        <field name="name">T America Products - Pack</field>
+        <field name="code">TAM500-PACK</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="partner_path">order_id.partner_id</field>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">2</field>
+        <field name="zpl_body"><![CDATA[^FX T AMERICA PRODUCTS - PACK (TAM500-PACK)
+^LH0,0^CI0^FWN^LRN^FS
+^FO0,15^A0N,40,40^FB812,1,,C^FDCOMP COVERS^FS
+^FO5,50^GB810,1,2,,1^FS
+^FO40,70^A0N,50,35^FB812,1,,^FDDescription: {{ color }}^FS
+^FO40,140^A0N,50,35^FB812,1,,^FDSize: {{ size }}^FS
+^FO40,210^A0N,50,35^FB812,1,,^FDQuantity: {{ sheets }} Sheets^FS
+^FO40,280^A0N,50,35^FB812,1,,^FDWeight: {{ weight }}^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'color', 'expression': '{product_id.x_retail_description}'}),
+            (0, 0, {'name': 'size', 'expression': '{product_id.x_retail_size_desc}'}),
+            (0, 0, {'name': 'sheets', 'expression': '{product_id.x_retail_pack_size}'}),
+            (0, 0, {'name': 'weight', 'expression': '{zebra_box_weight_text}'})]"/>
+    </record>
+</odoo>

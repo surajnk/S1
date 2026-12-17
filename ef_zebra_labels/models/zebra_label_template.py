@@ -4,7 +4,7 @@ from odoo.exceptions import UserError, ValidationError
 
 from .. import zpl_utils
 
-BUILTIN_PLACEHOLDERS = {"copies"}
+BUILTIN_PLACEHOLDERS = {"copies", "printed_at"}
 
 
 class ZebraLabelTemplate(models.Model):
@@ -52,6 +52,10 @@ class ZebraLabelTemplate(models.Model):
              "depend on the record, such as free-form text.")
     printer_id = fields.Many2one("zebra.printer", string="Default Printer")
     copies = fields.Integer("Default Copies", default=1)
+    copies_divisor = fields.Integer(
+        "Copies Divisor", default=1,
+        help="The user enters the number of copies in multiples of this value and one label is "
+             "printed per this many copies. E.g. 10 for a case label printed once per 10 pack labels.")
 
     _sql_constraints = [("code_uniq", "unique(code)", "The template code must be unique.")]
 
@@ -201,7 +205,10 @@ class ZebraLabelTemplate(models.Model):
         values.update({inp.name: "" for inp in self.input_ids})
         values.update(inputs or {})
         values.update(overrides or {})
-        values["copies"] = max(int(copies or 1), 1)
+        divisor = max(self.copies_divisor or 1, 1)
+        values["copies"] = max(int(copies or 1) // divisor, 1)
+        values["printed_at"] = fields.Datetime.context_timestamp(
+            self, fields.Datetime.now()).strftime("%m/%d/%Y %H:%M")
         body = self.zpl_body
         if self.label_width_in and self.label_height_in:
             body = zpl_utils.strip_size_commands(body)

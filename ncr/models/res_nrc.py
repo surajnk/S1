@@ -203,6 +203,7 @@ class NrcStockLot(models.Model):
     quantity = fields.Float(string="Quantity")
     product_id = fields.Many2one(string="Product", related='stock_lot_id.product_id')
     actual_quantity = fields.Float(string="Actual Quantity", related='stock_lot_id.product_qty')
+    hold_code_id = fields.Many2one('ncr.hold.code', string="Hold Code")
 
     # @api.depends('stock_lot_id', 'ncr_id.purchase_id', 'ncr_id.mrp_id')
     # def _compute_stock_lot_id_domain(self):
