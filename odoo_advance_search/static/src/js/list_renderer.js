@@ -14,10 +14,28 @@ ListRenderer.include({
 	_onKeyPress: function(){
 		return
 	},
+	/**
+	 * The advance search row is an extra <tr> in <thead>. Odoo's editable list
+	 * computes row positions as rowIndex - 1 (assuming a single header row),
+	 * so with the extra row every position is off by one and clicking a cell
+	 * of a new line selects/saves the wrong (non-existent) row: the many2one
+	 * dropdown does not open and "Cannot read properties of null (reading
+	 * 'isDirty')" is raised. Do not add the search row to editable lists.
+	 */
+	_hasAdvanceSearchRow: function () {
+		if (this.editable) {
+			return false;
+		}
+		if (this.getParent().hasActionMenus) {
+			return true;
+		}
+		var grandParent = this.getParent().getParent();
+		return !!(grandParent && grandParent.options && grandParent.options.initial_view === 'search');
+	},
 	setRowMode: function (recordID, mode) {
         var self = this;
         var res = this._super(recordID, mode)
-        if (this.getParent().hasActionMenus){
+        if (this.getParent().hasActionMenus && this._hasAdvanceSearchRow()){
         	var record = self._getRecord(recordID);
             if (record) {
             	var editMode = (mode === 'edit');
@@ -29,13 +47,13 @@ ListRenderer.include({
     },
     _renderBody: function () {
     	var $body = this._super.apply(this, arguments);
-    	if (this.getParent().hasActionMenus && this.hasHandle && this.currentRow !== null && this.isEditable()) {
+    	if (this.getParent().hasActionMenus && this.hasHandle && this.currentRow !== null && this._hasAdvanceSearchRow()) {
     		this.currentRow = this.currentRow - 1;
     	}
     	return $body;
     },
     _selectCell: function (rowIndex, fieldIndex, options) {
-        if (this.getParent().hasActionMenus && this.isEditable() && rowIndex>0){
+        if (this.getParent().hasActionMenus && this._hasAdvanceSearchRow() && rowIndex>0){
         	rowIndex = rowIndex-1
         }
         return this._super(rowIndex, fieldIndex, options);
@@ -52,7 +70,7 @@ ListRenderer.include({
         		initial_view = this.getParent().getParent().options.initial_view;
         	}
         }        
-        if (this.getParent().hasActionMenus || initial_view==='search'){
+        if (this._hasAdvanceSearchRow()){
         	var context = {}
         	if (self.getParent().initialState !== undefined ){
         		context = pyUtils.eval('contexts', [self.getParent().initialState.getContext()]);
