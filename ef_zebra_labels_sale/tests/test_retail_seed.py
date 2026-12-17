@@ -33,7 +33,7 @@ class TestRetailSeed(unittest.TestCase):
         for code, (f, _rec) in self.recs.items():
             body = f("zpl_body").text
             used = set(re.findall(r"\{\{\s*(\w+)\s*\}\}", body)) - {"copies", "printed_at"}
-            defined = set(re.findall(r"'name': '(\w+)'", f("variable_ids").get("eval")))
+            defined = set(re.findall(r"'name': '(\w+)'", (f("variable_ids").get("eval") if f("variable_ids") is not None else "")))
             if f("input_ids") is not None:
                 defined |= set(re.findall(r"'name': '(\w+)'", f("input_ids").get("eval")))
             self.assertEqual(used, defined, code)
@@ -63,6 +63,8 @@ class TestRetailSeed(unittest.TestCase):
 
     def test_variable_sources_use_known_syntax(self):
         for code, (f, _rec) in self.recs.items():
+            if f("variable_ids") is None:
+                continue
             for expr in re.findall(r"'expression': '([^']*)'", f("variable_ids").get("eval")):
                 self.assertTrue(re.search(r"\{[a-z_.0-9]+(:[^}]*)?\}", expr), (code, expr))
 
