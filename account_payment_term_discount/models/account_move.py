@@ -43,22 +43,25 @@ class AccountMove(models.Model):
             rec.payment_method = self.partner_id.property_payment_method_id.id
 
     @api.onchange("amount_residual", "invoice_payment_term_id", "invoice_date")
-    @api.depends("state", "amount_residual")
+    @api.depends(
+        "state",
+        "amount_residual",
+        "invoice_date",
+        "invoice_payment_term_id",
+        "discount_taken",
+    )
     def _compute_discount_amt(self):
         for invoice in self:
-            if invoice.invoice_payment_term_id:
+            discount_amt = 0.0
+            # If discount taken make disc amt to 0 as disc is no more valid
+            if invoice.invoice_payment_term_id and not invoice.discount_taken:
                 discount_information = (
                     invoice.invoice_payment_term_id._check_payment_term_discount(
                         invoice
                     )
                 )
-                if discount_information[0]:
-                    invoice.discount_amt = abs(round(discount_information[0], 2))
-                    # If discount taken make disc amt to 0 as disc is no more valid
-                    if invoice.discount_taken != 0:
-                        invoice.discount_amt = 0
-                else:
-                    invoice.discount_amt = 0.0
+                discount_amt = abs(round(discount_information[0], 2))
+            invoice.discount_amt = discount_amt
 
     @api.depends("invoice_date", "invoice_payment_term_id")
     def _compute_discount_date(self):
