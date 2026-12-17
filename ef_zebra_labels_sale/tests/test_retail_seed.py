@@ -6,10 +6,11 @@ import unittest
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(os.path.dirname(HERE), "data", "label_templates_retail.xml")
+DATA = [os.path.join(os.path.dirname(HERE), "data", n)
+        for n in ("label_templates_retail.xml", "label_templates_kla_tam.xml")]
 SIZES = {
     "ART640": (2.5, 1), "BRA540": (2, 1.5), "HER510": (2.5, 1), "JOS515": (4, 1.5),
-    "KLA500-PKG": (4, 2), "LIN525-PACK": (2.5, 1), "LIN525-CASE": (4, 2),
+    "KLA500-PKG": (4, 2),  "KLA500-CASE": (4, 2), "TAM500-CASE": (4, 2), "TAM500-PACK": (4, 2), "LIN525-PACK": (2.5, 1), "LIN525-CASE": (4, 2),
     "SOU540-PACK": (2.5, 1), "SOU540-CASE": (2.5, 1), "SOU540-SKID": (4, 8),
 }
 
@@ -17,9 +18,10 @@ SIZES = {
 class TestRetailSeed(unittest.TestCase):
     def setUp(self):
         self.recs = {}
-        for rec in ET.parse(DATA).getroot().findall("record"):
-            f = (lambda r: lambda n: r.find("field[@name='%s']" % n))(rec)
-            self.recs[f("code").text] = (f, rec)
+        for path in DATA:
+            for rec in ET.parse(path).getroot().findall("record"):
+                f = (lambda r: lambda n: r.find("field[@name='%s']" % n))(rec)
+                self.recs[f("code").text] = (f, rec)
 
     def test_codes_and_sizes(self):
         self.assertEqual(sorted(self.recs), sorted(SIZES))
@@ -30,7 +32,7 @@ class TestRetailSeed(unittest.TestCase):
     def test_every_placeholder_has_a_variable(self):
         for code, (f, _rec) in self.recs.items():
             body = f("zpl_body").text
-            used = set(re.findall(r"\{\{\s*(\w+)\s*\}\}", body)) - {"copies"}
+            used = set(re.findall(r"\{\{\s*(\w+)\s*\}\}", body)) - {"copies", "printed_at"}
             defined = set(re.findall(r"'name': '(\w+)'", f("variable_ids").get("eval")))
             if f("input_ids") is not None:
                 defined |= set(re.findall(r"'name': '(\w+)'", f("input_ids").get("eval")))

@@ -113,6 +113,9 @@ class ZebraLabelWizard(models.TransientModel):
                 raise UserError(_("'%s' is required.") % line.label)
         if self.input_ids and not any(inputs.values()):
             raise UserError(_("Fill in at least one line."))
+        divisor = template.copies_divisor or 1
+        if divisor > 1 and self.copies % divisor:
+            raise UserError(_("Copies must be a multiple of %d for this label.") % divisor)
         if template.single_print:
             records = records[:1]
         overrides = {"item_qty": "%g" % self.item_qty} if self.item_qty else None

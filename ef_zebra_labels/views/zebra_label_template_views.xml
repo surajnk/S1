@@ -43,6 +43,7 @@
                             <field name="label_height_in"/>
                             <field name="printer_id"/>
                             <field name="copies"/>
+                            <field name="copies_divisor"/>
                             <field name="single_print"/>
                             <field name="sequence"/>
                         </group>
@@ -51,7 +52,7 @@
                         <page string="ZPL" name="zpl">
                             <div class="text-muted">
                                 Leave out ^XA / ^XZ. Write {{ name }} where a value goes, then define each name under Variables.
-                                {{ copies }} is built in; if the label has no ^PQ, one is added automatically.
+                                {{ copies }} and {{ printed_at }} (print date/time) are built in; if the label has no ^PQ, one is added automatically.
                             </div>
                             <field name="zpl_body" nolabel="1" widget="text"/>
                         </page>
