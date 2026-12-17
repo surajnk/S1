@@ -1,7 +1,5 @@
 # Copyright 2018 Open Source Integrators (http://www.opensourceintegrators.com)
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
-from dateutil.relativedelta import relativedelta
-
 from odoo import api, fields, models
 
 
@@ -63,19 +61,16 @@ class AccountMove(models.Model):
     @api.depends("invoice_date", "invoice_payment_term_id")
     def _compute_discount_date(self):
         "This will retain a value based on invoice date and discount term"
+        today = fields.Date.context_today(self)
         for invoice in self:
             disc_date = False
-            for line in invoice.invoice_payment_term_id.line_ids:
-                if line.is_discount is True:
-                    invoice_date = (
-                        fields.Date.from_string(invoice.invoice_date)
-                        or fields.Date.today()
-                    )
-                    disc_date = invoice_date + relativedelta(days=line.discount_days)
-            # Empty disc date if pass today's date or discount already used
-            if disc_date and (
-                disc_date <= fields.Date.today() or invoice.discount_taken != 0
-            ):
+            if invoice.invoice_payment_term_id:
+                disc_date = invoice.invoice_payment_term_id._get_last_discount_date(
+                    invoice.invoice_date or today
+                )
+            # Empty disc date if it has passed or discount already used. The
+            # discount is still available on the last day itself.
+            if disc_date and (disc_date < today or invoice.discount_taken != 0):
                 disc_date = False
             invoice.discount_date = disc_date
 

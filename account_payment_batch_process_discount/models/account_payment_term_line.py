@@ -1,8 +1,6 @@
 # Copyright (C) 2021 Open Source Integrators
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
-from dateutil.relativedelta import relativedelta
-
-from odoo import fields, models
+from odoo import models
 
 
 class AccountPaymentTermLine(models.Model):
@@ -10,22 +8,19 @@ class AccountPaymentTermLine(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
-        if vals.get("discount_days"):
-            for item in self:
+        if "discount_days" in vals or "discount" in vals:
+            for term in self.mapped("payment_id"):
                 # get all invoice related to this payment term and update
                 # validity discount date
                 invoice_ids = self.env["account.move"].search(
                     [
                         ("state", "=", "posted"),
-                        ("invoice_payment_term_id", "=", item.payment_id.id),
+                        ("invoice_payment_term_id", "=", term.id),
                     ]
                 )
+                invoice_ids._compute_discount_date()
                 for inv in invoice_ids:
-                    # Check payment date discount validation
-                    invoice_date = fields.Date.from_string(inv.invoice_date)
-                    # Update discount validity days
-                    for line in inv.invoice_payment_term_id.line_ids:
-                        inv.discount_date = invoice_date + relativedelta(
-                            days=line.discount_days
-                        )
+                    inv.valid_discount_date = term._get_last_discount_date(
+                        inv.invoice_date
+                    )
         return res

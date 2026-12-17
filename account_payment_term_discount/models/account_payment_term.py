@@ -47,11 +47,26 @@ class AccountPaymentTerm(models.Model):
                 ln.discount_income_account_id = 0
                 ln.discount_expense_account_id = 0
 
+    def _get_last_discount_date(self, invoice_date):
+        """Return the last day on which a discount is available, or False."""
+        self.ensure_one()
+        discount_lines = self.line_ids.filtered("discount")
+        if not (self.is_discount and discount_lines and invoice_date):
+            return False
+        return invoice_date + relativedelta(
+            days=max(discount_lines.mapped("discount_days"))
+        )
+
     def _get_payment_term_discount(self, invoice=None, payment_date=None, amount=0.0):
         payment_discount = 0.0
         discount_account_id = 0.0
         for payment_term in self:
-            for line in payment_term.line_ids:
+            # Shortest discount period first, whatever the order of the lines.
+            # The first matching line gives the discount.
+            discount_lines = payment_term.line_ids.filtered("discount").sorted(
+                "discount_days"
+            )
+            for line in discount_lines:
                 # Check payment date discount validation
                 invoice_date = fields.Date.from_string(
                     invoice.invoice_date or payment_date
