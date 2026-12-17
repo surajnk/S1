@@ -513,9 +513,12 @@ class AccountPaymentRegister(models.TransientModel):
                             print('line', line)
                             if line.amount_residual != 0  and payment_state == "paid":
                                 line_amount = 0.0
-                                partial_amount = group_data[group]["inv_val"][inv.id][
-                                    "amount"
-                                ]
+                                # The written-off difference (e.g. early payment
+                                # discount) settles the invoice too, not only the cash
+                                inv_val = group_data[group]["inv_val"][inv.id]
+                                partial_amount = self.currency_id.round(
+                                    inv_val["amount"] + inv_val["payment_difference"]
+                                )
                                 matched_payment_line = payment_lines.filtered(lambda pl: pl.account_id == line.account_id)
                                 if matched_payment_line:
                                     self._reconcile_open_invoices(
@@ -553,10 +556,17 @@ class AccountPaymentRegister(models.TransientModel):
                                     )
                                 continue
 
+                        # A fully paid invoice has nothing left: its difference
+                        # was written off
+                        residual = (
+                            group_data[group]["inv_val"][inv.id]["payment_difference"]
+                            if payment_state == "partial"
+                            else 0.0
+                        )
                         inv.update({
                             "payment_state": payment_state,
-                            "amount_residual": group_data[group]["inv_val"][inv.id]["payment_difference"],
-                            "amount_residual_signed": group_data[group]["inv_val"][inv.id]["payment_difference"],
+                            "amount_residual": residual,
+                            "amount_residual_signed": residual,
                         })
                         inv._compute_payments_widget_reconciled_info()
                 else:
@@ -701,11 +711,11 @@ class AccountPaymentRegister(models.TransientModel):
             vals = self.get_batch_payment_amount(payline.invoice_id, self.payment_date)
             if remaining_amount < 0.0:
                 break
-            amount = vals.get("amt", False) or payline.balance
+            amount = vals.get("amount", False) or payline.balance
             total += amount
             payline.write(
                 {
-                    "amount": vals.get("amount", False) or payline.balance,
+                    "amount": amount,
                     "payment_difference": vals.get("payment_difference", False) or 0.0,
                     "writeoff_account_id": vals.get("writeoff_account_id", False),
                     "payment_difference_handling": vals.get(
