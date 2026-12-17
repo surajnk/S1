@@ -510,7 +510,6 @@ class AccountPaymentRegister(models.TransientModel):
                             payment_state = "paid"
 
                         for line in inv.line_ids.filtered_domain(domain):
-                            print('line', line)
                             if line.amount_residual != 0  and payment_state == "paid":
                                 line_amount = 0.0
                                 # The written-off difference (e.g. early payment
