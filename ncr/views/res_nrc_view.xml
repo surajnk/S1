@@ -60,6 +60,7 @@
                                 <field name="product_id"/>
                                 <field name="actual_quantity"/>
                                 <field name="quantity"/>
+                                <field name="hold_code_id" options="{'no_create': True}"/>
                             </tree>
                         </field>
                         <field name="lot_ids" invisible="1">

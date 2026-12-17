@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ncr_hold_code_tree" model="ir.ui.view">
+        <field name="name">ncr.hold.code.tree</field>
+        <field name="model">ncr.hold.code</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="ncr_hold_code_action" model="ir.actions.act_window">
+        <field name="name">Hold Codes</field>
+        <field name="res_model">ncr.hold.code</field>
+        <field name="view_mode">tree</field>
+    </record>
+    <menuitem id="ncr_hold_code_menu" parent="mrp.menu_mrp_configuration"
+              name="NCR Hold Codes" action="ncr_hold_code_action"/>
+</odoo>

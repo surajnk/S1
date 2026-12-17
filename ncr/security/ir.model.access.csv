@@ -5,3 +5,4 @@ access_deposition_code,deposition.code,model_deposition_code,base.group_user,1,1
 access_nrc_data,nrc.data,model_nrc_data,base.group_user,1,1,1,1
 access_ncr_lot,ncr_lot,model_ncr_lot,base.group_user,1,1,1,1
 access_nrc_stock_lot,nrc_stock_lot,model_nrc_stock_lot,base.group_user,1,1,1,1
+access_ncr_hold_code,ncr_hold_code,model_ncr_hold_code,base.group_user,1,1,1,1

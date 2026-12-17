@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="hold_code_aout" model="ncr.hold.code"><field name="code">AOUT</field><field name="name">NCR ADJ OUT</field></record>
+    <record id="hold_code_bcca" model="ncr.hold.code"><field name="code">BCCA</field><field name="name">B/C WITH CASINE</field></record>
+    <record id="hold_code_bcgy" model="ncr.hold.code"><field name="code">BCGY</field><field name="name">BACKCOAT WITH GLYERINE</field></record>
+    <record id="hold_code_bia" model="ncr.hold.code"><field name="code">BIA</field><field name="name">CUSTOMER BILL IN ADVANCE</field></record>
+    <record id="hold_code_cabc" model="ncr.hold.code"><field name="code">CABC</field><field name="name">APPROVED BY CUSTOMER</field></record>
+    <record id="hold_code_cbac" model="ncr.hold.code"><field name="code">CBAC</field><field name="name">BACKCOAT MATERIAL</field></record>
+    <record id="hold_code_cc" model="ncr.hold.code"><field name="code">CC</field><field name="name">CUSTOMER CANCELLED</field></record>
+    <record id="hold_code_ccbo" model="ncr.hold.code"><field name="code">CCBO</field><field name="name">CUST. CNLD FINISHED B.O.</field></record>
+    <record id="hold_code_cco2" model="ncr.hold.code"><field name="code">CCO2</field><field name="name">RECOAT COATER 2</field></record>
+    <record id="hold_code_cco3" model="ncr.hold.code"><field name="code">CCO3</field><field name="name">RECOAT COATER 3</field></record>
+    <record id="hold_code_cdma" model="ncr.hold.code"><field name="code">CDMA</field><field name="name">MATERIAL DISCARDED</field></record>
+    <record id="hold_code_cfix" model="ncr.hold.code"><field name="code">CFIX</field><field name="name">MATERIAL CAN BE FIXED</field></record>
+    <record id="hold_code_cmro" model="ncr.hold.code"><field name="code">CMRO</field><field name="name">MATERIAL RUN THROUGH OVENS</field></record>
+    <record id="hold_code_cmsh" model="ncr.hold.code"><field name="code">CMSH</field><field name="name">SHIPPED W/O Q.C. APPROVAL</field></record>
+    <record id="hold_code_cnre" model="ncr.hold.code"><field name="code">CNRE</field><field name="name">NO RESOLUTION AT THIS TIME</field></record>
+    <record id="hold_code_coeq" model="ncr.hold.code"><field name="code">COEQ</field><field name="name">OK PER ED QUILL</field></record>
+    <record id="hold_code_cred" model="ncr.hold.code"><field name="code">CRED</field><field name="name">REDO ORDER</field></record>
+    <record id="hold_code_cree" model="ncr.hold.code"><field name="code">CREE</field><field name="name">RE-EMBOSS MATERIAL</field></record>
+    <record id="hold_code_creh" model="ncr.hold.code"><field name="code">CREH</field><field name="name">REEMBOSS W/HEAT</field></record>
+    <record id="hold_code_crin" model="ncr.hold.code"><field name="code">CRIN</field><field name="name">INSPECTED BAD RUN SHEET</field></record>
+    <record id="hold_code_crmi" model="ncr.hold.code"><field name="code">CRMI</field><field name="name">REJECT BACK TO MILL</field></record>
+    <record id="hold_code_cski" model="ncr.hold.code"><field name="code">CSKI</field><field name="name">SKIVER BACK OF MATERIAL</field></record>
+    <record id="hold_code_csli" model="ncr.hold.code"><field name="code">CSLI</field><field name="name">SLIT MATERIAL</field></record>
+    <record id="hold_code_ctop" model="ncr.hold.code"><field name="code">CTOP</field><field name="name">COR-RETOP MATERIAL</field></record>
+    <record id="hold_code_dbas" model="ncr.hold.code"><field name="code">DBAS</field><field name="name">STOCK MADE WITH ALT BASE</field></record>
+    <record id="hold_code_dead" model="ncr.hold.code"><field name="code">DEAD</field><field name="name">MATERIAL NOT USEABLE</field></record>
+    <record id="hold_code_def" model="ncr.hold.code"><field name="code">DEF</field><field name="name">DEFECTIVE</field></record>
+    <record id="hold_code_e502" model="ncr.hold.code"><field name="code">E502</field><field name="name">SHANTUNG #502 EMB STK</field></record>
+    <record id="hold_code_e504" model="ncr.hold.code"><field name="code">E504</field><field name="name">ROSELEAF #504 EMB STK</field></record>
+    <record id="hold_code_e505" model="ncr.hold.code"><field name="code">E505</field><field name="name">BOOK CLOTH #505 EMB STK</field></record>
+    <record id="hold_code_e506" model="ncr.hold.code"><field name="code">E506</field><field name="name">TAFFETA #506 EMB STK</field></record>
+    <record id="hold_code_e507" model="ncr.hold.code"><field name="code">E507</field><field name="name">COARSEGRAIN #507 EMB STK</field></record>
+    <record id="hold_code_e508" model="ncr.hold.code"><field name="code">E508</field><field name="name">CROSSGRAIN #508 EMB STK</field></record>
+    <record id="hold_code_e509" model="ncr.hold.code"><field name="code">E509</field><field name="name">SHALLOW SKYTN #509 EMB STK</field></record>
+    <record id="hold_code_e510" model="ncr.hold.code"><field name="code">E510</field><field name="name">FIGLEAF #510 EMB STK</field></record>
+    <record id="hold_code_e511" model="ncr.hold.code"><field name="code">E511</field><field name="name">DIAMOND #511 EMB STK</field></record>
+    <record id="hold_code_e514" model="ncr.hold.code"><field name="code">E514</field><field name="name">EGGSHELL #514 EMB STK</field></record>
+    <record id="hold_code_e516" model="ncr.hold.code"><field name="code">E516</field><field name="name">PIGGRAIN #516 EMB STK</field></record>
+    <record id="hold_code_e517" model="ncr.hold.code"><field name="code">E517</field><field name="name">LARGE BASKET #517 EMB STK</field></record>
+    <record id="hold_code_e518" model="ncr.hold.code"><field name="code">E518</field><field name="name">LIGHTNING M #518 EMB STK</field></record>
+    <record id="hold_code_e519" model="ncr.hold.code"><field name="code">E519</field><field name="name">SMALL LEVANT #519 EMB STK</field></record>
+    <record id="hold_code_e520" model="ncr.hold.code"><field name="code">E520</field><field name="name">ALLIGATOR #520 EMB STK</field></record>
+    <record id="hold_code_e523" model="ncr.hold.code"><field name="code">E523</field><field name="name">VELOUR #523 EMB STK</field></record>
+    <record id="hold_code_e526" model="ncr.hold.code"><field name="code">E526</field><field name="name">NEW MOIRE #526 EMB STK</field></record>
+    <record id="hold_code_e529" model="ncr.hold.code"><field name="code">E529</field><field name="name">PIGSKIN #529 EMB STK</field></record>
+    <record id="hold_code_e530" model="ncr.hold.code"><field name="code">E530</field><field name="name">VERTICAL RIB #530 EMB STK</field></record>
+    <record id="hold_code_e533" model="ncr.hold.code"><field name="code">E533</field><field name="name">SKYTOGEN #533 EMB STK</field></record>
+    <record id="hold_code_e540" model="ncr.hold.code"><field name="code">E540</field><field name="name">WALRUS #540 EMB STK</field></record>
+    <record id="hold_code_e541" model="ncr.hold.code"><field name="code">E541</field><field name="name">WATERED MOIRE #541 EMB STK</field></record>
+    <record id="hold_code_e542" model="ncr.hold.code"><field name="code">E542</field><field name="name">GLACIER #542 EMB STK</field></record>
+    <record id="hold_code_e544" model="ncr.hold.code"><field name="code">E544</field><field name="name">WALRUS REV #544 EMB STK</field></record>
+    <record id="hold_code_e545" model="ncr.hold.code"><field name="code">E545</field><field name="name">ARABESQUE #545 EMB STK</field></record>
+    <record id="hold_code_e549" model="ncr.hold.code"><field name="code">E549</field><field name="name">PINSEAL #549 EMB STK</field></record>
+    <record id="hold_code_e550" model="ncr.hold.code"><field name="code">E550</field><field name="name">CROCODILE #550 EMB STK</field></record>
+    <record id="hold_code_e554" model="ncr.hold.code"><field name="code">E554</field><field name="name">SWIRL #554 EMB STK</field></record>
+    <record id="hold_code_e555" model="ncr.hold.code"><field name="code">E555</field><field name="name">SADDLE #555 EMB STK</field></record>
+    <record id="hold_code_e559" model="ncr.hold.code"><field name="code">E559</field><field name="name">RHINO #559 EMB STK</field></record>
+    <record id="hold_code_e560" model="ncr.hold.code"><field name="code">E560</field><field name="name">SUNBURST #560 EMB STK</field></record>
+    <record id="hold_code_e562" model="ncr.hold.code"><field name="code">E562</field><field name="name">FEATHER #562 EMB STK</field></record>
+    <record id="hold_code_e567" model="ncr.hold.code"><field name="code">E567</field><field name="name">FANTASY #567 EMB STK</field></record>
+    <record id="hold_code_e570" model="ncr.hold.code"><field name="code">E570</field><field name="name">DART #570 EMB STK</field></record>
+    <record id="hold_code_e571" model="ncr.hold.code"><field name="code">E571</field><field name="name">BB #571 EMB STK</field></record>
+    <record id="hold_code_e572" model="ncr.hold.code"><field name="code">E572</field><field name="name">CUBE #572 EMB STK</field></record>
+    <record id="hold_code_e573" model="ncr.hold.code"><field name="code">E573</field><field name="name">LARGE CANVAS #573 EMB STK</field></record>
+    <record id="hold_code_e576" model="ncr.hold.code"><field name="code">E576</field><field name="name">ROSEBUD #576 EMB STK</field></record>
+    <record id="hold_code_e577" model="ncr.hold.code"><field name="code">E577</field><field name="name">COLONIAL #577 EMB STK</field></record>
+    <record id="hold_code_e581" model="ncr.hold.code"><field name="code">E581</field><field name="name">CARIBOU #581 EMB STK</field></record>
+    <record id="hold_code_e582" model="ncr.hold.code"><field name="code">E582</field><field name="name">SPANISH #582 EMB STK</field></record>
+    <record id="hold_code_e583" model="ncr.hold.code"><field name="code">E583</field><field name="name">STAGHORN #583 EMB STK</field></record>
+    <record id="hold_code_e591" model="ncr.hold.code"><field name="code">E591</field><field name="name">HAMMERED #591 EMB STK</field></record>
+    <record id="hold_code_e592" model="ncr.hold.code"><field name="code">E592</field><field name="name">ULTRA #592 EMB STK</field></record>
+    <record id="hold_code_e593" model="ncr.hold.code"><field name="code">E593</field><field name="name">ULTRA REVERSE #593 EMB STK</field></record>
+    <record id="hold_code_e595" model="ncr.hold.code"><field name="code">E595</field><field name="name">REVERSE HMMRD #595 EMB STK</field></record>
+    <record id="hold_code_e596" model="ncr.hold.code"><field name="code">E596</field><field name="name">WOLF #596 EMB STK</field></record>
+    <record id="hold_code_e597" model="ncr.hold.code"><field name="code">E597</field><field name="name">ULTRA REVERSE #597 EMB STK</field></record>
+    <record id="hold_code_e605" model="ncr.hold.code"><field name="code">E605</field><field name="name">SPUN GLASS #605 EMB STK</field></record>
+    <record id="hold_code_e606" model="ncr.hold.code"><field name="code">E606</field><field name="name">CALANDER #606 EMB STK</field></record>
+    <record id="hold_code_e610" model="ncr.hold.code"><field name="code">E610</field><field name="name">OSTRICH #610 EMB STK</field></record>
+    <record id="hold_code_e621" model="ncr.hold.code"><field name="code">E621</field><field name="name">KID #621 EMB STK</field></record>
+    <record id="hold_code_e624" model="ncr.hold.code"><field name="code">E624</field><field name="name">NEW LINEN #624 EMB STK</field></record>
+    <record id="hold_code_e625" model="ncr.hold.code"><field name="code">E625</field><field name="name">VENEER #625 EMB STK</field></record>
+    <record id="hold_code_e633" model="ncr.hold.code"><field name="code">E633</field><field name="name">SKIVER #633 EMB STK</field></record>
+    <record id="hold_code_e635" model="ncr.hold.code"><field name="code">E635</field><field name="name">HIDE #635 EMB STK</field></record>
+    <record id="hold_code_e649" model="ncr.hold.code"><field name="code">E649</field><field name="name">MOROCCO #649 EMB STK</field></record>
+    <record id="hold_code_e658" model="ncr.hold.code"><field name="code">E658</field><field name="name">BUCKRAM #658 EMB STK</field></record>
+    <record id="hold_code_e699" model="ncr.hold.code"><field name="code">E699</field><field name="name">SPANSIH #699 EMB STK</field></record>
+    <record id="hold_code_e724" model="ncr.hold.code"><field name="code">E724</field><field name="name">LINEN #724 EMB STK</field></record>
+    <record id="hold_code_e799" model="ncr.hold.code"><field name="code">E799</field><field name="name">SPANISH #799 EMB STK</field></record>
+    <record id="hold_code_e900" model="ncr.hold.code"><field name="code">E900</field><field name="name">GOAT #900 EMB STK</field></record>
+    <record id="hold_code_e901" model="ncr.hold.code"><field name="code">E901</field><field name="name">MESA #901 EMB STK</field></record>
+    <record id="hold_code_e905" model="ncr.hold.code"><field name="code">E905</field><field name="name">SPUN GLASS #905 EMB STK</field></record>
+    <record id="hold_code_e906" model="ncr.hold.code"><field name="code">E906</field><field name="name">MATTE CALNDAR #906 EMB STK</field></record>
+    <record id="hold_code_e907" model="ncr.hold.code"><field name="code">E907</field><field name="name">BURLAP CANVAS #907 EMB STK</field></record>
+    <record id="hold_code_e910" model="ncr.hold.code"><field name="code">E910</field><field name="name">OSTRICH #910 EMB STK</field></record>
+    <record id="hold_code_e912" model="ncr.hold.code"><field name="code">E912</field><field name="name">CAPRI #912 EMB STK</field></record>
+    <record id="hold_code_e913" model="ncr.hold.code"><field name="code">E913</field><field name="name">LIGHT KID #913 EMB STK</field></record>
+    <record id="hold_code_e917" model="ncr.hold.code"><field name="code">E917</field><field name="name">BASKETWEAVE #917 EMB STK</field></record>
+    <record id="hold_code_e919" model="ncr.hold.code"><field name="code">E919</field><field name="name">LEVANT #919 EMB STK</field></record>
+    <record id="hold_code_e920" model="ncr.hold.code"><field name="code">E920</field><field name="name">RANGER #920 EMB STK</field></record>
+    <record id="hold_code_e921" model="ncr.hold.code"><field name="code">E921</field><field name="name">KID #921 EMB STK</field></record>
+    <record id="hold_code_e922" model="ncr.hold.code"><field name="code">E922</field><field name="name">PINSEAL #922 EMB STK</field></record>
+    <record id="hold_code_e924" model="ncr.hold.code"><field name="code">E924</field><field name="name">LINEN #924 EMB STK</field></record>
+    <record id="hold_code_e925" model="ncr.hold.code"><field name="code">E925</field><field name="name">CALENDAR #925 EMB STK</field></record>
+    <record id="hold_code_e926" model="ncr.hold.code"><field name="code">E926</field><field name="name">COLONIAL #926 EMB STK</field></record>
+    <record id="hold_code_e927" model="ncr.hold.code"><field name="code">E927</field><field name="name">BUCKRAM #927 EMB STK</field></record>
+    <record id="hold_code_e928" model="ncr.hold.code"><field name="code">E928</field><field name="name">SPANISH #928 EMB STK</field></record>
+    <record id="hold_code_e929" model="ncr.hold.code"><field name="code">E929</field><field name="name">CORDUROY #929 EMB STK</field></record>
+    <record id="hold_code_e930" model="ncr.hold.code"><field name="code">E930</field><field name="name">RIB #930 EMB STK</field></record>
+    <record id="hold_code_e931" model="ncr.hold.code"><field name="code">E931</field><field name="name">PINSTRIPE #931 EMB STK</field></record>
+    <record id="hold_code_e933" model="ncr.hold.code"><field name="code">E933</field><field name="name">SKIVER #933 EMB STK</field></record>
+    <record id="hold_code_e936" model="ncr.hold.code"><field name="code">E936</field><field name="name">RIB #936 EMB STK</field></record>
+    <record id="hold_code_e944" model="ncr.hold.code"><field name="code">E944</field><field name="name">IGUANA #944 EMB STK</field></record>
+    <record id="hold_code_e945" model="ncr.hold.code"><field name="code">E945</field><field name="name">CONGO #945 EMB STK</field></record>
+    <record id="hold_code_e950" model="ncr.hold.code"><field name="code">E950</field><field name="name">CROCODILE #950 EMB STK</field></record>
+    <record id="hold_code_e951" model="ncr.hold.code"><field name="code">E951</field><field name="name">MINI LIZARD #951 EMB STK</field></record>
+    <record id="hold_code_e954" model="ncr.hold.code"><field name="code">E954</field><field name="name">LIDO #954 EMB STK</field></record>
+    <record id="hold_code_e955" model="ncr.hold.code"><field name="code">E955</field><field name="name">SADDLE #955 EMB STK</field></record>
+    <record id="hold_code_e959" model="ncr.hold.code"><field name="code">E959</field><field name="name">RIB DEEP VERT #959 EMB STK</field></record>
+    <record id="hold_code_e960" model="ncr.hold.code"><field name="code">E960</field><field name="name">BURNISHD LTHR #960 EMB STK</field></record>
+    <record id="hold_code_e966" model="ncr.hold.code"><field name="code">E966</field><field name="name">MORROCAN #966 EMB STK</field></record>
+    <record id="hold_code_e971" model="ncr.hold.code"><field name="code">E971</field><field name="name">BB #971 EMB STK</field></record>
+    <record id="hold_code_e972" model="ncr.hold.code"><field name="code">E972</field><field name="name">CRACKLE #972 EMB STK</field></record>
+    <record id="hold_code_e976" model="ncr.hold.code"><field name="code">E976</field><field name="name">SMOOTH CHROME #976 EMB STK</field></record>
+    <record id="hold_code_e978" model="ncr.hold.code"><field name="code">E978</field><field name="name">CRUSH #978 EMB STK</field></record>
+    <record id="hold_code_e980" model="ncr.hold.code"><field name="code">E980</field><field name="name">ROSA #980 EMB STK</field></record>
+    <record id="hold_code_e981" model="ncr.hold.code"><field name="code">E981</field><field name="name">UNION RIB #981 EMB STK</field></record>
+    <record id="hold_code_e982" model="ncr.hold.code"><field name="code">E982</field><field name="name">AVANTE CHROME #982 EMB STK</field></record>
+    <record id="hold_code_e983" model="ncr.hold.code"><field name="code">E983</field><field name="name">DECO #983 EMB STK</field></record>
+    <record id="hold_code_e984" model="ncr.hold.code"><field name="code">E984</field><field name="name">VICUNA #984 EMB STK</field></record>
+    <record id="hold_code_e985" model="ncr.hold.code"><field name="code">E985</field><field name="name">BISON #985 EMB STK</field></record>
+    <record id="hold_code_e986" model="ncr.hold.code"><field name="code">E986</field><field name="name">BUFFALO #986 EMB STK</field></record>
+    <record id="hold_code_e987" model="ncr.hold.code"><field name="code">E987</field><field name="name">CAMBRIC #987 EMB STK</field></record>
+    <record id="hold_code_e988" model="ncr.hold.code"><field name="code">E988</field><field name="name">MADRID #988 EMB STK</field></record>
+    <record id="hold_code_e989" model="ncr.hold.code"><field name="code">E989</field><field name="name">MATTE CALNDR #989 EMB STK</field></record>
+    <record id="hold_code_e990" model="ncr.hold.code"><field name="code">E990</field><field name="name">RIB (VERT) #990 EMB STK</field></record>
+    <record id="hold_code_e991" model="ncr.hold.code"><field name="code">E991</field><field name="name">IMPALA #991 EMB STK</field></record>
+    <record id="hold_code_e993" model="ncr.hold.code"><field name="code">E993</field><field name="name">RIB DIAGONAL #993 EMB STK</field></record>
+    <record id="hold_code_e998" model="ncr.hold.code"><field name="code">E998</field><field name="name">OXHIDE #998 EMB STK</field></record>
+    <record id="hold_code_e999" model="ncr.hold.code"><field name="code">E999</field><field name="name">CALFSKIN #999 EMB STK</field></record>
+    <record id="hold_code_flam" model="ncr.hold.code"><field name="code">FLAM</field><field name="name">FILM LAMINATED STOCK</field></record>
+    <record id="hold_code_he0" model="ncr.hold.code"><field name="code">HE0</field><field name="name">HEAVY EMBOSSING ONNLY</field></record>
+    <record id="hold_code_he2" model="ncr.hold.code"><field name="code">HE2</field><field name="name">LVL 2 HEAVY EMBOSSING</field></record>
+    <record id="hold_code_he3" model="ncr.hold.code"><field name="code">HE3</field><field name="name">LVL 3 EMBOSSING</field></record>
+    <record id="hold_code_heo" model="ncr.hold.code"><field name="code">HEO</field><field name="name">HEAVY EMBOSSING ONLY</field></record>
+    <record id="hold_code_heoo" model="ncr.hold.code"><field name="code">HEOO</field><field name="name">HEAVY EMBOSSING ONLY</field></record>
+    <record id="hold_code_hold" model="ncr.hold.code"><field name="code">HOLD</field><field name="name">MATERIAL ON HOLD TO ADVISE</field></record>
+    <record id="hold_code_junk" model="ncr.hold.code"><field name="code">JUNK</field><field name="name">UNUSEABLE - JUNK MATERIAL</field></record>
+    <record id="hold_code_ldrs" model="ncr.hold.code"><field name="code">LDRS</field><field name="name">MATERIAL USE FOR LEADERS</field></record>
+    <record id="hold_code_mia" model="ncr.hold.code"><field name="code">MIA</field><field name="name">STOCK MISSING</field></record>
+    <record id="hold_code_ncrs" model="ncr.hold.code"><field name="code">NCRS</field><field name="name">NON CONFORMANCE REPORT</field></record>
+    <record id="hold_code_ntow" model="ncr.hold.code"><field name="code">NTOW</field><field name="name">ROLL ON HOLD BY TOWMOTOR</field></record>
+    <record id="hold_code_ontr" model="ncr.hold.code"><field name="code">ONTR</field><field name="name">MATERIAL ON TRUCK IN YARD</field></record>
+    <record id="hold_code_pitt" model="ncr.hold.code"><field name="code">PITT</field><field name="name">LVL 3 HEAVY EMBOSSING</field></record>
+    <record id="hold_code_plat" model="ncr.hold.code"><field name="code">PLAT</field><field name="name">STOCK PLATED ONLY</field></record>
+    <record id="hold_code_qcck" model="ncr.hold.code"><field name="code">QCCK</field><field name="name">TO BE CHECK BY QC</field></record>
+    <record id="hold_code_qchd" model="ncr.hold.code"><field name="code">QCHD</field><field name="name">TAGGED FOR QC</field></record>
+    <record id="hold_code_qcrl" model="ncr.hold.code"><field name="code">QCRL</field><field name="name">QC RELEASE</field></record>
+    <record id="hold_code_rbcl" model="ncr.hold.code"><field name="code">RBCL</field><field name="name">B/C LINES</field></record>
+    <record id="hold_code_rblo" model="ncr.hold.code"><field name="code">RBLO</field><field name="name">BLOCKING</field></record>
+    <record id="hold_code_rcc2" model="ncr.hold.code"><field name="code">RCC2</field><field name="name">RECOAT COATER 2</field></record>
+    <record id="hold_code_rcc3" model="ncr.hold.code"><field name="code">RCC3</field><field name="name">RECOAT COATER 3</field></record>
+    <record id="hold_code_rcha" model="ncr.hold.code"><field name="code">RCHA</field><field name="name">CHATTERING</field></record>
+    <record id="hold_code_rcol" model="ncr.hold.code"><field name="code">RCOL</field><field name="name">COLOR OUT</field></record>
+    <record id="hold_code_rcra" model="ncr.hold.code"><field name="code">RCRA</field><field name="name">CRACKING</field></record>
+    <record id="hold_code_rcro" model="ncr.hold.code"><field name="code">RCRO</field><field name="name">FAILED CROCK TEST</field></record>
+    <record id="hold_code_rcrz" model="ncr.hold.code"><field name="code">RCRZ</field><field name="name">CRAZING</field></record>
+    <record id="hold_code_rcsk" model="ncr.hold.code"><field name="code">RCSK</field><field name="name">COLOR SKIPS</field></record>
+    <record id="hold_code_rcur" model="ncr.hold.code"><field name="code">RCUR</field><field name="name">CURL</field></record>
+    <record id="hold_code_reco" model="ncr.hold.code"><field name="code">RECO</field><field name="name">FIX ON COATER</field></record>
+    <record id="hold_code_repr" model="ncr.hold.code"><field name="code">REPR</field><field name="name">FIX ON PRINTER</field></record>
+    <record id="hold_code_rfis" model="ncr.hold.code"><field name="code">RFIS</field><field name="name">FISH EYES</field></record>
+    <record id="hold_code_rgva" model="ncr.hold.code"><field name="code">RGVA</field><field name="name">GLOSS VARIATION ACROSS WEB</field></record>
+    <record id="hold_code_rhal" model="ncr.hold.code"><field name="code">RHAL</field><field name="name">HALOS</field></record>
+    <record id="hold_code_rhaz" model="ncr.hold.code"><field name="code">RHAZ</field><field name="name">HAZING</field></record>
+    <record id="hold_code_rhem" model="ncr.hold.code"><field name="code">RHEM</field><field name="name">HEAVY EMBOSSING</field></record>
+    <record id="hold_code_rhgl" model="ncr.hold.code"><field name="code">RHGL</field><field name="name">HIGH GLOSS</field></record>
+    <record id="hold_code_rjwh" model="ncr.hold.code"><field name="code">RJWH</field><field name="name">REJECTED-IN WAREHOUSE</field></record>
+    <record id="hold_code_rk13" model="ncr.hold.code"><field name="code">RK13</field><field name="name">REJECTED MATERIAL RACK 13</field></record>
+    <record id="hold_code_rlba" model="ncr.hold.code"><field name="code">RLBA</field><field name="name">LINES IN BASE STOCK</field></record>
+    <record id="hold_code_rlbl" model="ncr.hold.code"><field name="code">RLBL</field><field name="name">RELABEL ROLL IN STOCK</field></record>
+    <record id="hold_code_rlca" model="ncr.hold.code"><field name="code">RLCA</field><field name="name">LOW CALIPER</field></record>
+    <record id="hold_code_rlem" model="ncr.hold.code"><field name="code">RLEM</field><field name="name">LIGHT EMBOSSING</field></record>
+    <record id="hold_code_rlgl" model="ncr.hold.code"><field name="code">RLGL</field><field name="name">LOW GLOSS</field></record>
+    <record id="hold_code_rlib" model="ncr.hold.code"><field name="code">RLIB</field><field name="name">LOW INTERNAL BOND</field></record>
+    <record id="hold_code_rlph" model="ncr.hold.code"><field name="code">RLPH</field><field name="name">LOW PHYSICALS</field></record>
+    <record id="hold_code_rmot" model="ncr.hold.code"><field name="code">RMOT</field><field name="name">MOTTLED APPEARANCE</field></record>
+    <record id="hold_code_rmov" model="ncr.hold.code"><field name="code">RMOV</field><field name="name">MATERIAL OVERSIZE</field></record>
+    <record id="hold_code_rrma" model="ncr.hold.code"><field name="code">RRMA</field><field name="name">REPEATING MARK IN ROLL</field></record>
+    <record id="hold_code_rrod" model="ncr.hold.code"><field name="code">RROD</field><field name="name">ROD LINES</field></record>
+    <record id="hold_code_rscr" model="ncr.hold.code"><field name="code">RSCR</field><field name="name">SCRATCHES</field></record>
+    <record id="hold_code_rsos" model="ncr.hold.code"><field name="code">RSOS</field><field name="name">SHEETS OUT OF SQUARE</field></record>
+    <record id="hold_code_rssw" model="ncr.hold.code"><field name="code">RSSW</field><field name="name">SLIT SIZE WRONG</field></record>
+    <record id="hold_code_rsti" model="ncr.hold.code"><field name="code">RSTI</field><field name="name">STIPPLING</field></record>
+    <record id="hold_code_rstk" model="ncr.hold.code"><field name="code">RSTK</field><field name="name">STREAKS</field></record>
+    <record id="hold_code_rstr" model="ncr.hold.code"><field name="code">RSTR</field><field name="name">STRESS LINES</field></record>
+    <record id="hold_code_rswr" model="ncr.hold.code"><field name="code">RSWR</field><field name="name">SHEETS WRONG SIZE</field></record>
+    <record id="hold_code_rtac" model="ncr.hold.code"><field name="code">RTAC</field><field name="name">COATING TACKY</field></record>
+    <record id="hold_code_rtcs" model="ncr.hold.code"><field name="code">RTCS</field><field name="name">TOP COAT STREAKS</field></record>
+    <record id="hold_code_rtop" model="ncr.hold.code"><field name="code">RTOP</field><field name="name">MATERIAL NDS RETOPPING</field></record>
+    <record id="hold_code_ruem" model="ncr.hold.code"><field name="code">RUEM</field><field name="name">UNEVEN EMB ACROSS WEB</field></record>
+    <record id="hold_code_rwel" model="ncr.hold.code"><field name="code">RWEL</field><field name="name">WELTS</field></record>
+    <record id="hold_code_rwem" model="ncr.hold.code"><field name="code">RWEM</field><field name="name">WRONG EMBOSSING</field></record>
+    <record id="hold_code_rwma" model="ncr.hold.code"><field name="code">RWMA</field><field name="name">WRONG MATERIAL USED</field></record>
+    <record id="hold_code_rwri" model="ncr.hold.code"><field name="code">RWRI</field><field name="name">REJ-WRINKLES</field></record>
+    <record id="hold_code_ship" model="ncr.hold.code"><field name="code">SHIP</field><field name="name">FINISHED GOODS IN SHIPPING</field></record>
+    <record id="hold_code_smpl" model="ncr.hold.code"><field name="code">SMPL</field><field name="name">SAMPLE ROLL</field></record>
+    <record id="hold_code_usiz" model="ncr.hold.code"><field name="code">USIZ</field><field name="name">UNDERSIZED/SLIT N/A</field></record>
+    <record id="hold_code_val0" model="ncr.hold.code"><field name="code">VAL0</field><field name="name">VALUED AT 0</field></record>
+    <record id="hold_code_wip" model="ncr.hold.code"><field name="code">WIP</field><field name="name">WORK IN PROCESS</field></record>
+    <record id="hold_code_xx" model="ncr.hold.code"><field name="code">XX</field><field name="name">XX OVERRUN</field></record>
+    <record id="hold_code_zdis" model="ncr.hold.code"><field name="code">ZDIS</field><field name="name">SELL AT DISCOUNT/ODD LOT</field></record>
+    <record id="hold_code_zheb" model="ncr.hold.code"><field name="code">ZHEB</field><field name="name">USE FOR HEAVY EMBOSSING</field></record>
+    <record id="hold_code_zncr" model="ncr.hold.code"><field name="code">ZNCR</field><field name="name">NCR HOLD CODE</field></record>
+    <record id="hold_code_zrtv" model="ncr.hold.code"><field name="code">ZRTV</field><field name="name">RETURN TO VENDOR</field></record>
+    <record id="hold_code_zrwk" model="ncr.hold.code"><field name="code">ZRWK</field><field name="name">REWORK NEEDED</field></record>
+    <record id="hold_code_zsad" model="ncr.hold.code"><field name="code">ZSAD</field><field name="name">SHEET/SLIT AROUND DEFECTS</field></record>
+    <record id="hold_code_zsht" model="ncr.hold.code"><field name="code">ZSHT</field><field name="name">SHEETS IN INVENTORY</field></record>
+    <record id="hold_code_zslt" model="ncr.hold.code"><field name="code">ZSLT</field><field name="name">SLIT/NARROWS IN INVENTORY</field></record>
+</odoo>

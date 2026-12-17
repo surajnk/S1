@@ -2,7 +2,7 @@
 
 {
     'name': 'NCR',
-    'version': '14.0.4.1.0',
+    'version': '14.0.4.2.0',
     'category': 'mrp',
     'summary': 'NCR in MRP and Purchase',
     'sequence': '1',
@@ -15,10 +15,12 @@
         'views/res_nrc_view.xml',
         'views/stock_quant_view.xml',
         'views/defect_master_view.xml',
+        'views/hold_code_view.xml',
         'views/report_ncr.xml',
         'views/deposition_code_view.xml',
         'security/security.xml',
         'data/sequence.xml',
+        'data/hold_codes.xml',
     ],
     'installable': True,
     'application': True,

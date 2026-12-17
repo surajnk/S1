@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <record id="label_template_ncr" model="zebra.label.template">
+        <field name="name">NCR Roll Label</field>
+        <field name="code">NCR</field>
+        <field name="model_id" ref="ncr.model_nrc_stock_lot"/>
+        <field name="label_width_in">4</field>
+        <field name="label_height_in">8</field>
+        <field name="zpl_body"><![CDATA[^FX NCR ROLL LABEL (yellow, rotated), one per lot
+^LH0,0^CI0^FWN^LRN^FS
+^FT725,50^A0R,67,67^CI0^FDNCR # {{ ncr }}^FS
+^FT725,800^A0R,45,45^CI0^FD{{ order }}^FS
+^FT625,50^A0R,75,75^CI0^FDROLL ID: {{ roll }}^FS
+^FT625,800^A0R,45,45^CI0^FDCurrent Yardage: {{ yardage }}^FS
+^FT525,50^A0R,67,67^CI0^FDLocation: {{ location }}^FS
+^FT525,800^A0R,45,45^CI0^FDHold: {{ hold }}^FS
+^FT425,50^A0R,50,50^CI0^FD{{ size_desc }}^FS
+^FT425,1100^A0R,50,50^CI0^FDNew Roll # ____________^FS
+^FT325,50^A0R,40,40^CI0^FDProblem: {{ problem }}^FS
+^FT325,1100^A0R,40,40^CI0^FDGood Yards _______________^FS
+^FT225,50^A0R,40,40^CI0^FDInitiated by: {{ initiated }}^FS
+^FT225,1100^A0R,40,40^CI0^FDBad Yards _______________^FS
+^FT125,50^A0R,40,40^CI0^FDNotes: {{ notes1 }}^FS
+^FT85,50^A0R,40,40^CI0^FD{{ notes2 }}^FS
+^FT20,50^A0R,30,30^CI0^FDLabel Printed: {{ printed_at }}^FS
+^FT20,800^A0R,30,30^CI0^FD* Do not cover barcode *^FS
+^PQ{{ copies }}]]></field>
+        <field name="variable_ids" eval="[
+            (0, 0, {'name': 'ncr', 'expression': '{nrc_id.name}'}),
+            (0, 0, {'name': 'order', 'expression': '{zebra_order}'}),
+            (0, 0, {'name': 'roll', 'expression': '{stock_lot_id.name}'}),
+            (0, 0, {'name': 'yardage', 'expression': '{actual_quantity:%g}'}),
+            (0, 0, {'name': 'location', 'expression': '{zebra_location}'}),
+            (0, 0, {'name': 'hold', 'expression': '{zebra_hold}'}),
+            (0, 0, {'name': 'size_desc', 'expression': '{zebra_size_desc}'}),
+            (0, 0, {'name': 'problem', 'expression': '{nrc_id.defect_id.defect}'}),
+            (0, 0, {'name': 'initiated', 'expression': '{zebra_initiated}'}),
+            (0, 0, {'name': 'notes1', 'expression': '{zebra_notes1}'}),
+            (0, 0, {'name': 'notes2', 'expression': '{zebra_notes2}'})]"/>
+    </record>
+</odoo>
