@@ -46,21 +46,17 @@ class AccountPaymentRegister(models.TransientModel):
         )
         discount_amt = discount_information[0]
         discount_account_id = discount_information[1]
-        # compute payment difference
-        payment_difference = self.payment_difference
-        if payment_difference <= discount_amt:
-            # Prepare val
-            res.update(
-                {
-                    "payment_difference": discount_amt,
-                    "amount": abs(invoice.amount_residual - discount_amt),
-                    "payment_difference_handling": "reconcile",
-                    "writeoff_account_id": discount_account_id,
-                    "note": (payment_difference != 0.0)
-                    and "Early Pay Discount"
-                    or False,
-                }
-            )
+        # Each invoice gets its own discount. Do not compare with
+        # self.payment_difference: that is the difference of the whole batch.
+        res.update(
+            {
+                "payment_difference": discount_amt,
+                "amount": abs(invoice.amount_residual - discount_amt),
+                "payment_difference_handling": "reconcile",
+                "writeoff_account_id": discount_amt and discount_account_id or False,
+                "note": discount_amt and "Early Pay Discount" or False,
+            }
+        )
         return res
 
     def get_invoice_payment_line(self, invoice):
