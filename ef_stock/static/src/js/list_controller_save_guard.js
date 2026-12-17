@@ -17,10 +17,15 @@ var ListController = require('web.ListController');
 
 ListController.include({
     _saveRecord: function (recordId) {
-        if (recordId && !this.model.get(recordId, { raw: true })) {
+        // BasicController falls back to the view's main record when no id is
+        // given, but ListController reads the record before that fallback and
+        // crashes on an undefined id: apply the same fallback first.
+        var args = Array.prototype.slice.call(arguments);
+        args[0] = recordId || this.handle;
+        if (!args[0] || !this.model.get(args[0], { raw: true })) {
             return Promise.reject("SaveRecord: record no longer exists");
         }
-        return this._super.apply(this, arguments);
+        return this._super.apply(this, args);
     },
 });
 
