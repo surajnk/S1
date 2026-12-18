@@ -347,73 +347,151 @@ class AccountPaymentRegister(models.TransientModel):
                 partner_id, group_data, line, check_amount_in_words
             )
 
-    # def _reconcile_open_invoices(
-    #     self,
-    #     line,
-    #     inv,
-    #     amount_residual,
-    #     amount_residual_currency,
-    #     reconciled,
-    #     amount,
-    #     debit_amount_currency,
-    #     credit_amount_currency,
-    # ):
-    #     acc_part_recnc_obj = self.env["account.partial.reconcile"]
-    #     line.update(
-    #         {
-    #             "amount_residual": amount_residual,
-    #             "amount_residual_currency": amount_residual_currency,
-    #             "reconciled": reconciled,
-    #         }
-    #     )
-    #     if inv.move_type == "out_invoice":
-    #         part_rec_domain = [("debit_move_id", "=", line.id)]
-    #     elif inv.move_type == "in_invoice":
-    #         part_rec_domain = [("credit_move_id", "=", line.id)]
-    #     partial = acc_part_recnc_obj.search(part_rec_domain, limit=1)
-    #     if partial:
-    #         partial.update(
-    #             {
-    #                 "amount": amount,
-    #                 "debit_amount_currency": debit_amount_currency,
-    #                 "credit_amount_currency": credit_amount_currency,
-    #             }
-    #         )
+    def _get_payment_settlement(self, group_data):
+        """Split one payment group into what it settles.
 
-    def _reconcile_open_invoices(
-            self,
-            line,
-            payment_line,
-            inv,
-            amount_residual,
-            amount_residual_currency,
-            reconciled,
-            amount,
-            debit_amount_currency,
-            credit_amount_currency,
-    ):
-        acc_part_recnc_obj = self.env["account.partial.reconcile"]
-        line.update(
-            {
-                "amount_residual": amount_residual,
-                "amount_residual_currency": amount_residual_currency,
-                "reconciled": reconciled,
+        Return (settlements, writeoffs):
+        - settlements: [(invoice, amount)], the amount each invoice is settled
+          by: the cash paid, plus the difference when it is marked as fully
+          paid. Signed as the payment's receivable/payable line.
+        - writeoffs: {(account_id, label): amount}, one entry per account and
+          label, signed as the payment's write-off line.
+        """
+        currency = self.currency_id
+        settlements = []
+        writeoffs = {}
+        for invoice_id, values in group_data["inv_val"].items():
+            invoice = self.env["account.move"].browse(invoice_id)
+            sign = MAP_INVOICE_TYPE_PAYMENT_SIGN[invoice.move_type]
+            settled = values["amount"]
+            difference = values["payment_difference"]
+            if (
+                values["payment_difference_handling"] == "reconcile"
+                and not currency.is_zero(difference)
+            ):
+                if not values["writeoff_account_id"]:
+                    raise UserError(
+                        _(
+                            "Set an account for the difference of %(amount)s"
+                            " on invoice %(invoice)s.",
+                            amount=difference,
+                            invoice=invoice.name,
+                        )
+                    )
+                settled += difference
+                key = (values["writeoff_account_id"], values["line_name"])
+                writeoffs[key] = writeoffs.get(key, 0.0) + sign * difference
+            settlements.append((invoice, -sign * settled))
+        return settlements, writeoffs
+
+    def _set_payment_lines(self, payment, group_data):
+        """Replace the receivable/payable and write-off lines of a draft payment
+        with one receivable/payable line per invoice and one write-off line per
+        account and label.
+
+        Core Odoo builds a single receivable/payable line and a single write-off
+        line. With several invoices that cannot say how much of the payment
+        settles each invoice, and puts every difference on the first account.
+
+        Return {invoice: receivable/payable line of the payment}.
+        """
+        settlements, writeoffs = self._get_payment_settlement(group_data)
+        currency = payment.currency_id
+        company = payment.company_id
+        liquidity_lines, counterpart_lines, writeoff_lines = payment._seek_for_lines()
+
+        # The cash of the payment must equal what it settles minus what is
+        # written off, or the payment would not balance.
+        total = sum(amount for _inv, amount in settlements) + sum(writeoffs.values())
+        if not currency.is_zero(total + sum(liquidity_lines.mapped("amount_currency"))):
+            raise UserError(
+                _(
+                    "The payment of %(partner)s does not balance with its invoices."
+                    " Credit notes cannot be paid together with invoices in a"
+                    " grouped batch payment.",
+                    partner=payment.partner_id.display_name,
+                )
+            )
+
+        def line_vals(name, account_id, amount_currency, date_maturity=False):
+            balance = currency._convert(
+                amount_currency, company.currency_id, company, payment.date
+            )
+            return {
+                "move_id": payment.move_id.id,
+                "name": name,
+                "date_maturity": date_maturity,
+                "amount_currency": amount_currency,
+                "currency_id": currency.id,
+                "debit": balance > 0.0 and balance or 0.0,
+                "credit": balance < 0.0 and -balance or 0.0,
+                "partner_id": payment.partner_id.id,
+                "account_id": account_id,
             }
-        )
-        if inv.move_type == "out_invoice":
-            debit_move = line
-            credit_move = payment_line
-        else:
-            debit_move = payment_line
-            credit_move = line
 
-        acc_part_recnc_obj.create({
-            "debit_move_id": debit_move.id,
-            "credit_move_id": credit_move.id,
-            "amount": amount,
-            "debit_amount_currency": debit_amount_currency,
-            "credit_amount_currency": credit_amount_currency,
-        })
+        counterpart_vals = []
+        for invoice, amount in settlements:
+            invoice_line = invoice.line_ids.filtered(
+                lambda l: l.account_internal_type in ("receivable", "payable")
+            )[:1]
+            account = invoice_line.account_id or payment.destination_account_id
+            counterpart_vals.append(
+                line_vals(
+                    "%s: %s" % (counterpart_lines[:1].name or payment.ref, invoice.name),
+                    account.id,
+                    amount,
+                    payment.date,
+                )
+            )
+        writeoff_vals = [
+            line_vals(name, account_id, amount)
+            for (account_id, name), amount in writeoffs.items()
+            if not currency.is_zero(amount)
+        ]
+
+        # Rounding when converting to the company currency: put the cents on
+        # the biggest receivable/payable line so the entry balances.
+        rounding = company.currency_id.round(
+            sum(liquidity_lines.mapped("balance"))
+            + sum(v["debit"] - v["credit"] for v in counterpart_vals + writeoff_vals)
+        )
+        if rounding:
+            biggest = max(counterpart_vals, key=lambda v: v["debit"] + v["credit"])
+            balance = biggest["debit"] - biggest["credit"] - rounding
+            biggest["debit"] = balance > 0.0 and balance or 0.0
+            biggest["credit"] = balance < 0.0 and -balance or 0.0
+
+        # The payment no longer has the shape core expects (one
+        # receivable/payable line, one write-off account): do not let core
+        # rebuild it from the payment.
+        ctx = dict(skip_account_move_synchronization=True, check_move_validity=False)
+        (counterpart_lines + writeoff_lines).with_context(**ctx).unlink()
+        move_lines = self.env["account.move.line"].with_context(**ctx)
+        new_counterparts = move_lines.create(counterpart_vals)
+        move_lines.create(writeoff_vals)
+        payment.move_id._check_balanced()
+        return {
+            invoice: line
+            for (invoice, _amount), line in zip(settlements, new_counterparts)
+        }
+
+    def _create_batch_payment(self, group_data, context):
+        """Create, post and reconcile one payment for one group of invoices."""
+        payment_vals = self.get_payment_values(group_data=group_data)
+        # The write-off lines are built per account by _set_payment_lines.
+        payment_vals.pop("write_off_line_vals", None)
+        payment = self.env["account.payment"].with_context(context).create(payment_vals)
+        counterparts = self._set_payment_lines(payment, group_data)
+        payment.action_post()
+        # Each invoice is reconciled with its own line of the payment, with
+        # Odoo's standard reconciliation: a partly paid invoice keeps the rest
+        # open, one marked as fully paid is fully reconciled.
+        for invoice, counterpart in counterparts.items():
+            invoice_lines = invoice.line_ids.filtered(
+                lambda l: l.account_id == counterpart.account_id and not l.reconciled
+            )
+            (counterpart + invoice_lines).reconcile()
+        return payment
 
     def make_payments(self):
         context = dict(self._context or {})
@@ -427,152 +505,29 @@ class AccountPaymentRegister(models.TransientModel):
                 self.get_amount(memo, group_data, invoice_payment_line)
 
         context.update({"group_data": group_data})
-        payment_ids = []
-        if not self.group_payment:
-
-            for partner_id, partner_data in group_data.items():
-                for invoice_id, invoice_vals in partner_data["inv_val"].items():
-                    # Set context with only this invoice
-                    context.update({"active_ids": [invoice_id]})
-
-                    # Build a custom group_data just for this invoice
-                    single_invoice_group = {
-                        "partner_id": partner_id,
-                        "partner_type": partner_data["partner_type"],
-                        "total": invoice_vals["amount"],
-                        "check_amount_in_words": partner_data["check_amount_in_words"],
-                        "memo": partner_data["memo"],
-                        "inv_val": {invoice_id: invoice_vals},
-                    }
-
-                    # Create individual payment
-                    payment = (
-                        self.env["account.payment"]
-                        .with_context(context)
-                        .create(self.get_payment_values(group_data=single_invoice_group))
-                    )
-                    payment.action_post()
-                    payment_ids.append(payment.id)
-
-                    # Get lines for reconciliation
-                    payment_lines = payment.line_ids.filtered_domain([
-                        ("account_internal_type", "in", ("receivable", "payable")),
-                        ("reconciled", "=", False),
-                    ])
-                    invoice = self.env["account.move"].browse(invoice_id)
-                    invoice_lines = invoice.line_ids.filtered_domain([
-                        ("account_internal_type", "in", ("receivable", "payable")),
-                        ("reconciled", "=", False),
-                    ])
-
-                    # Reconcile manually
-                    for account in payment_lines.account_id:
-                        lines_to_reconcile = (payment_lines + invoice_lines).filtered_domain([
-                            ("account_id", "=", account.id),
-                            ("reconciled", "=", False),
-                        ])
-                        lines_to_reconcile.reconcile()
-
-                    # Let Odoo compute correct payment state
-                    invoice._compute_amount()
-                    invoice._compute_payments_widget_reconciled_info()
+        if self.group_payment:
+            # One payment per partner
+            payment_groups = list(group_data.values())
         else:
+            # One payment per invoice
+            payment_groups = [
+                {
+                    "partner_id": partner_id,
+                    "partner_type": partner_data["partner_type"],
+                    "total": invoice_vals["amount"],
+                    "check_amount_in_words": partner_data["check_amount_in_words"],
+                    "memo": partner_data["memo"],
+                    "inv_val": {invoice_id: invoice_vals},
+                }
+                for partner_id, partner_data in group_data.items()
+                for invoice_id, invoice_vals in partner_data["inv_val"].items()
+            ]
 
-            for group in list(group_data):
-                if context.get("active_ids") and group_data[group].get("inv_val"):
-                    context.update({"active_ids": list(group_data[group]["inv_val"])})
-
-                payment = (
-                    self.env["account.payment"]
-                    .with_context(context)
-                    .create(self.get_payment_values(group_data=group_data[group]))
-                )
-                payment_ids.append(payment.id)
-                payment.action_post()
-
-                domain = [
-                    ("account_internal_type", "in", ("receivable", "payable")),
-                    ("reconciled", "=", False),
-                ]
-
-                payment_lines = payment.line_ids.filtered_domain(domain)
-                invoices = self.env["account.move"].browse(context.get("active_ids"))
-                lines = invoices.line_ids.filtered_domain(domain)
-
-                if any(
-                        group_data[group]["inv_val"][inv.id]["payment_difference_handling"] == "open"
-                        for inv in invoices
-                ):
-                    for inv in invoices:
-                        if group_data[group]["inv_val"][inv.id]["payment_difference_handling"] == "open":
-                            payment_state = "partial"
-                        else:
-                            payment_state = "paid"
-
-                        for line in inv.line_ids.filtered_domain(domain):
-                            if line.amount_residual != 0  and payment_state == "paid":
-                                line_amount = 0.0
-                                # The written-off difference (e.g. early payment
-                                # discount) settles the invoice too, not only the cash
-                                inv_val = group_data[group]["inv_val"][inv.id]
-                                partial_amount = self.currency_id.round(
-                                    inv_val["amount"] + inv_val["payment_difference"]
-                                )
-                                matched_payment_line = payment_lines.filtered(lambda pl: pl.account_id == line.account_id)
-                                if matched_payment_line:
-                                    self._reconcile_open_invoices(
-                                        line,
-                                        matched_payment_line[0],
-                                        inv,
-                                        line_amount,
-                                        line_amount,
-                                        True,
-                                        partial_amount,
-                                        partial_amount,
-                                        partial_amount,
-                                    )
-                                    continue
-                            if line.amount_residual != 0 and payment_state == "partial":
-                                line_amount = group_data[group]["inv_val"][inv.id][
-                                    "payment_difference"
-                                ]
-                                partial_amount = group_data[group]["inv_val"][inv.id][
-                                    "amount"
-                                ]
-                                matched_payment_line = payment_lines.filtered(lambda pl: pl.account_id == line.account_id)
-
-                                if matched_payment_line:
-                                    self._reconcile_open_invoices(
-                                        line,
-                                        matched_payment_line[0],
-                                        inv,
-                                        line_amount,
-                                        line_amount,
-                                        False,
-                                        partial_amount,
-                                        partial_amount,
-                                        partial_amount,
-                                    )
-                                continue
-
-                        # A fully paid invoice has nothing left: its difference
-                        # was written off
-                        residual = (
-                            group_data[group]["inv_val"][inv.id]["payment_difference"]
-                            if payment_state == "partial"
-                            else 0.0
-                        )
-                        inv.update({
-                            "payment_state": payment_state,
-                            "amount_residual": residual,
-                            "amount_residual_signed": residual,
-                        })
-                        inv._compute_payments_widget_reconciled_info()
-                else:
-                    for account in payment_lines.account_id:
-                        (payment_lines + lines).filtered_domain(
-                            [("account_id", "=", account.id), ("reconciled", "=", False)]
-                        ).reconcile()
+        payment_ids = []
+        for payment_group in payment_groups:
+            context.update({"active_ids": list(payment_group["inv_val"])})
+            payment = self._create_batch_payment(payment_group, context)
+            payment_ids.append(payment.id)
 
         view_id = self.env["ir.model.data"].get_object_reference(
             "account_payment_batch_process",
@@ -589,112 +544,6 @@ class AccountPaymentRegister(models.TransientModel):
             "domain": "[('id','in',%s)]" % (payment_ids),
             "context": {"group_by": "partner_id"},
         }
-
-
-        # payment_ids = []
-        # for partner in list(group_data):
-        #     # update active_ids with active invoice ids
-        #     if context.get("active_ids", False) and group_data[partner].get(
-        #         "inv_val", False
-        #     ):
-        #         context.update({"active_ids": list(group_data[partner]["inv_val"])})
-        #     payment = (
-        #         self.env["account.payment"]
-        #         .with_context(context)
-        #         .create(self.get_payment_values(group_data=group_data[partner]))
-        #     )
-        #     payment_ids.append(payment.id)
-        #     payment.action_post()
-        #     # Reconciliation
-        #     domain = [
-        #         ("account_internal_type", "in", ("receivable", "payable")),
-        #         ("reconciled", "=", False),
-        #     ]
-        #     payment_lines = payment.line_ids.filtered_domain(domain)
-        #     invoices = self.env["account.move"].browse(context.get("active_ids"))
-        #     lines = invoices.line_ids.filtered_domain(domain)
-        #     for account in payment_lines.account_id:
-        #         (payment_lines + lines).filtered_domain(
-        #             [("account_id", "=", account.id), ("reconciled", "=", False)]
-        #         ).reconcile()
-        #     if any(
-        #         group_data[partner]["inv_val"][inv.id]["payment_difference_handling"]
-        #         == "open"
-        #         for inv in invoices
-        #     ):
-        #         for inv in invoices:
-        #             if (
-        #                 group_data[partner]["inv_val"][inv.id][
-        #                     "payment_difference_handling"
-        #                 ]
-        #                 == "open"
-        #             ):
-        #                 payment_state = "partial"
-        #             else:
-        #                 payment_state = "paid"
-        #             for line in inv.line_ids:
-        #                 if line.amount_residual > 0 and payment_state == "paid":
-        #                     line_amount = 0.0
-        #                     partial_amount = group_data[partner]["inv_val"][inv.id][
-        #                         "amount"
-        #                     ]
-        #                     self._reconcile_open_invoices(
-        #                         line,
-        #                         inv,
-        #                         line_amount,
-        #                         line_amount,
-        #                         True,
-        #                         partial_amount,
-        #                         partial_amount,
-        #                         partial_amount,
-        #                     )
-        #                     continue
-        #                 if line.reconciled and payment_state == "partial":
-        #                     line_amount = group_data[partner]["inv_val"][inv.id][
-        #                         "payment_difference"
-        #                     ]
-        #                     partial_amount = group_data[partner]["inv_val"][inv.id][
-        #                         "amount"
-        #                     ]
-        #                     self._reconcile_open_invoices(
-        #                         line,
-        #                         inv,
-        #                         line_amount,
-        #                         line_amount,
-        #                         False,
-        #                         partial_amount,
-        #                         partial_amount,
-        #                         partial_amount,
-        #                     )
-        #                     continue
-        #             inv.update(
-        #                 {
-        #                     "payment_state": payment_state,
-        #                     "amount_residual": group_data[partner]["inv_val"][inv.id][
-        #                         "payment_difference"
-        #                     ],
-        #                     "amount_residual_signed": group_data[partner]["inv_val"][
-        #                         inv.id
-        #                     ]["payment_difference"],
-        #                 }
-        #             )
-        #             inv._compute_payments_widget_reconciled_info()
-    #
-    #     view_id = self.env["ir.model.data"].get_object_reference(
-    #         "account_payment_batch_process",
-    #         "view_account_payment_tree_nocreate",
-    #     )[1]
-    #     return {
-    #         "name": _("Payments"),
-    #         "view_type": "form",
-    #         "view_mode": "tree",
-    #         "res_model": "account.payment",
-    #         "view_id": view_id,
-    #         "type": "ir.actions.act_window",
-    #         "target": "new",
-    #         "domain": "[('id','in',%s)]" % (payment_ids),
-    #         "context": {"group_by": "partner_id"},
-    #     }
 
     def get_batch_payment_amount(self, invoice=None, payment_date=None):
         return {
