@@ -131,7 +131,10 @@ class account_payment(models.Model):
     
 
     def action_draft(self):
-        return self.write({'state': 'draft'})
+        # Use the standard reset to draft: it resets the journal entry and
+        # unreconciles it, so the paid invoices are open again. Only writing
+        # the state left the invoices paid by a draft/cancelled payment.
+        return super().action_draft()
     
 
     def action_return(self):
