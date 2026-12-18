@@ -8,7 +8,12 @@ class AccountPaymentRegister(models.TransientModel):
     _inherit = "account.payment.register"
 
     invoice_id = fields.Many2one(comodel_name="account.move", string="Invoice")
-    discount_amt = fields.Monetary(string="Discount Amount", store=True)
+    discount_amt = fields.Monetary(
+        string="Discount Amount",
+        compute="_compute_discount_amt",
+        store=True,
+        readonly=False,
+    )
     invoice_ids = fields.Many2many(comodel_name="account.move", string="Invoice")
 
     @api.model
@@ -17,14 +22,10 @@ class AccountPaymentRegister(models.TransientModel):
         active_id = self.env.context.get("active_ids", [])
         if len(active_id) == 1:
             record = self.env["account.move"].browse(active_id)
-            res.update({"invoice_id": record.id, "discount_amt": record.discount_amt})
+            res.update({"invoice_id": record.id})
         else:
             invoices = self.env["account.move"].browse(active_id)
-            total_discount_amt = sum(invoice.discount_amt for invoice in invoices)
-            res.update({
-                "invoice_ids": [(6, 0, invoices.ids)],  # Update with all invoice IDs
-                "discount_amt": total_discount_amt
-            })
+            res.update({"invoice_ids": [(6, 0, invoices.ids)]})
         return res
 
     @api.onchange("amount", "payment_date")
