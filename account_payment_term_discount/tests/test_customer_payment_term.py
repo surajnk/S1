@@ -232,7 +232,8 @@ class TestPaymentTermDiscount(common.TransactionCase):
         payment = self._do_payment(self.bill, 950.0, payment_date)
         # Verify that bill discount account was proposed
         self.assertEqual(
-            payment.writeoff_account_id.code, self.account_discount_bill.code
+            payment.discount_account_id.code, self.account_discount_bill.code
         )
+        self.assertEqual(payment.discount_amount, 50.0)
         # Verify that invoice is now in Paid state
         self.assertIn(self.bill.payment_state, ["partial", "in_payment", "paid"])

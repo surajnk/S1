@@ -1,0 +1,40 @@
+<?xml version="1.0" ?>
+<odoo>
+
+    <record id="view_account_payment_register_batch_discount" model="ir.ui.view">
+        <field name="name">account.payment.register.batch.discount</field>
+        <field name="model">account.payment.register</field>
+        <field name="inherit_id" ref="account_payment_batch_process.view_account_payment_from_invoices_batch_inherited" />
+        <field name="arch" type="xml">
+            <!-- Discount columns, apart from the payment difference -->
+            <xpath expr="//field[@name='invoice_payments']/tree/field[@name='amount']" position="before">
+                <field name="discount_amount" sum="Total Discount" />
+                <field
+                    name="discount_account_id"
+                    options="{'no_create_edit': True}"
+                    attrs="{'required': [('discount_amount', '!=', 0.0)]}"
+                />
+            </xpath>
+            <xpath expr="//field[@name='invoice_payments']/tree/field[@name='payment_difference']" position="attributes">
+                <attribute name="string">Payment Difference</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The single-payment discount and difference fields do not apply to a
+         batch: each line has its own. -->
+    <record id="view_account_payment_register_hide_discount_batch" model="ir.ui.view">
+        <field name="name">account.payment.register.hide.discount.batch</field>
+        <field name="model">account.payment.register</field>
+        <field name="inherit_id" ref="account_payment_term_discount.view_account_payment_term_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='group_discount']" position="attributes">
+                <attribute name="invisible">context.get('batch', False)</attribute>
+            </xpath>
+            <xpath expr="//group[@name='group3']" position="attributes">
+                <attribute name="invisible">context.get('batch', False)</attribute>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

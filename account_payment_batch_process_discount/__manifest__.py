@@ -11,6 +11,7 @@
     "depends": ["account_payment_batch_process", "account_payment_term_discount"],
     "data": [
         "views/account_move.xml",
+        "views/account_payment_register.xml",
     ],
     "development_status": "Beta",
     "maintainers": ["mgosai"],

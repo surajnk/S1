@@ -271,15 +271,7 @@ class AccountPaymentRegister(models.TransientModel):
             name = name + ": " + str(data_get.note)
         if not name:
             name = "Counterpart"
-        inv_val = {
-            "line_name": name,
-            "amount": data_get.amount,
-            "payment_difference_handling": data_get.payment_difference_handling,
-            "payment_difference": data_get.payment_difference,
-            "writeoff_account_id": data_get.writeoff_account_id
-                                   and data_get.writeoff_account_id.id
-                                   or False,
-        }
+        inv_val = self.get_payment_invoice_value(name, data_get)
         group_data.update(
             {
                 partner_id: {
@@ -297,7 +289,6 @@ class AccountPaymentRegister(models.TransientModel):
         )
 
     def get_amount(self, memo, group_data, line):
-        line.payment_difference = line.balance - line.amount
         partner_id = line.invoice_id.partner_id.id
         if partner_id in group_data:
             old_total = group_data[partner_id]["total"]
@@ -490,7 +481,12 @@ class AccountPaymentRegister(models.TransientModel):
             invoice_lines = invoice.line_ids.filtered(
                 lambda l: l.account_id == counterpart.account_id and not l.reconciled
             )
-            (counterpart + invoice_lines).reconcile()
+            # The payment may have write-off lines on several accounts, which
+            # core's payment/entry synchronization refuses: reconciling
+            # changes nothing on the payment itself, so skip it.
+            (counterpart + invoice_lines).with_context(
+                skip_account_move_synchronization=True
+            ).reconcile()
         return payment
 
     def make_payments(self):
@@ -561,18 +557,25 @@ class AccountPaymentRegister(models.TransientModel):
                 break
             amount = vals.get("amount", False) or payline.balance
             total += amount
-            payline.write(
+            # Every value proposed for a field of the line; the payment
+            # difference is computed from them.
+            line_vals = {
+                key: value
+                for key, value in vals.items()
+                if key in payline._fields and key != "payment_difference"
+            }
+            line_vals.update(
                 {
                     "amount": amount,
-                    "payment_difference": vals.get("payment_difference", False) or 0.0,
                     "writeoff_account_id": vals.get("writeoff_account_id", False),
                     "payment_difference_handling": vals.get(
                         "payment_difference_handling", False
                     )
-                                                   or "open",
+                    or "open",
                     "note": vals.get("note", False),
                 }
             )
+            payline.write(line_vals)
         self.cheque_amount = total
 
     def auto_fill_payments(self):

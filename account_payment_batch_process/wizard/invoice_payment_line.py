@@ -5,7 +5,7 @@ import math
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools import float_round
+from odoo.tools import float_compare, float_round
 
 try:
     from num2words import num2words
@@ -37,10 +37,17 @@ class InvoicePaymentLine(models.TransientModel):
     _description = "Invoice Payment Line"
     _rec_name = "invoice_id"
 
-    @api.depends("amount")
+    @api.depends("amount", "balance")
     def _compute_payment_difference(self):
         for rec in self:
-            rec.payment_difference = rec.balance - rec.amount
+            rec.payment_difference = (
+                rec.balance - rec._get_deducted_amount() - rec.amount
+            )
+
+    def _get_deducted_amount(self):
+        """What settles the invoice besides the amount paid and the payment
+        difference (e.g. an early payment discount)."""
+        return 0.0
 
     invoice_id = fields.Many2one(
         "account.move", string="Supplier Invoice", required=True
@@ -50,8 +57,13 @@ class InvoicePaymentLine(models.TransientModel):
     wizard_id = fields.Many2one("account.payment.register", string="Wizard")
     amount = fields.Float("Amount", required=True)
     check_amount_in_words = fields.Char(string="Amount in Words")
+    # Balance - deducted amount (discount) - amount paid. Editable: changing
+    # it changes the amount paid.
     payment_difference = fields.Float(
-        compute="_compute_payment_difference", string="Difference Amount"
+        compute="_compute_payment_difference",
+        string="Payment Difference",
+        store=True,
+        readonly=False,
     )
     payment_difference_handling = fields.Selection(
         [("open", "Keep open"), ("reconcile", "Mark invoice as fully paid")],
@@ -77,7 +89,13 @@ class InvoicePaymentLine(models.TransientModel):
                 int(round(float_round(decimals * 100, precision_rounding=1)))
             )
         self.check_amount_in_words = check_amount_in_words
-        self.payment_difference = self.balance - self.amount
+
+    @api.onchange("payment_difference")
+    def _onchange_payment_difference(self):
+        """The difference is typed in: the amount paid is what is left."""
+        amount = self.balance - self._get_deducted_amount() - self.payment_difference
+        if float_compare(amount, self.amount, precision_digits=2):
+            self.amount = amount
 
     @api.onchange("invoice_id")
     def _onchange_invoice_id(self):
