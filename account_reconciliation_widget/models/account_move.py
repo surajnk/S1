@@ -6,6 +6,66 @@ class AccountMoveLine(models.Model):
 
     _inherit = "account.move.line"
 
+    def _prepare_reconciliation_partials(self):
+        """Limit what is matched on each line to the amount typed by the user
+        (pencil in the manual reconciliation / payment matching screen).
+
+        Those amounts come in the context key ``partial_reconcile_amounts``:
+        {move line id: amount in company currency}. Lines without an entry are
+        matched up to their full residual amount.
+        """
+        limits = {
+            int(line_id): amount
+            for line_id, amount in (
+                self.env.context.get("partial_reconcile_amounts") or {}
+            ).items()
+        }
+        if not any(line.id in limits for line in self):
+            return super()._prepare_reconciliation_partials()
+
+        available = {}
+        for line in self:
+            currency = line.company_currency_id
+            if line.currency_id and line.currency_id != currency:
+                raise UserError(
+                    _("Amounts can only be edited on entries in company currency.")
+                )
+            residual = abs(line.amount_residual)
+            amount = limits.get(line.id, residual)
+            if line.id in limits and (
+                currency.compare_amounts(amount, 0.0) <= 0
+                or currency.compare_amounts(amount, residual) > 0
+            ):
+                raise UserError(
+                    _("The amount %s is not valid for %s: only %s is still open.")
+                    % (amount, line.move_id.name, residual)
+                )
+            available[line.id] = currency.round(amount)
+
+        debit_lines = self.filtered(lambda line: line.amount_residual > 0.0)
+        credit_lines = self.filtered(lambda line: line.amount_residual < 0.0)
+        partials_vals_list = []
+        for debit_line in debit_lines:
+            currency = debit_line.company_currency_id
+            for credit_line in credit_lines:
+                amount = currency.round(
+                    min(available[debit_line.id], available[credit_line.id])
+                )
+                if currency.compare_amounts(amount, 0.0) <= 0:
+                    continue
+                available[debit_line.id] -= amount
+                available[credit_line.id] -= amount
+                partials_vals_list.append(
+                    {
+                        "amount": amount,
+                        "debit_amount_currency": amount,
+                        "credit_amount_currency": amount,
+                        "debit_move_id": debit_line.id,
+                        "credit_move_id": credit_line.id,
+                    }
+                )
+        return partials_vals_list
+
     def _create_writeoff(self, writeoff_vals):
         """Create a writeoff move per journal for the account.move.lines in
          self. If debit/credit is not specified in vals, the writeoff amount

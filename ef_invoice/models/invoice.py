@@ -24,6 +24,12 @@ class ReconciliationWriteoffWithDiscount(models.AbstractModel):
         move_lines = self.env['account.move.line'].browse(move_line_ids)
         invoice_lines = move_lines.filtered(lambda l: l.move_id.is_invoice())
 
+        # Amounts typed by the user (pencil) are partial payments: match exactly
+        # those amounts, without adding the early payment discount.
+        partial_amounts = self.env.context.get('partial_reconcile_amounts') or {}
+        if any(str(line_id) in partial_amounts for line_id in move_line_ids):
+            invoice_lines = invoice_lines.browse()
+
         for inv_line in invoice_lines:
             invoice = inv_line.move_id
             if (
@@ -32,7 +38,7 @@ class ReconciliationWriteoffWithDiscount(models.AbstractModel):
                 and invoice.discount_taken == 0
             ):
                 payment_date = fields.Date.context_today(self)
-                discount_amt, account_id, _ = invoice.invoice_payment_term_id._check_payment_term_discount(
+                discount_amt, account_id, _applied_total = invoice.invoice_payment_term_id._check_payment_term_discount(
                     invoice=invoice, payment_date=payment_date
                 )
                 if discount_amt > 0 and account_id:

@@ -2046,6 +2046,8 @@ odoo.define("account.ReconciliationModel", function (require) {
 
             var def = Promise.resolve();
             var process_reconciliations = [];
+            // Amounts edited with the pencil: {move line id: amount to match}
+            var partial_amounts = {};
             var reconciled = [];
             _.each(handles, function (handle) {
                 var line = self.getLine(handle);
@@ -2079,6 +2081,11 @@ odoo.define("account.ReconciliationModel", function (require) {
                         }),
                         self._formatToProcessReconciliation.bind(self, line)
                     );
+                    _.each(props, function (prop) {
+                        if (!isNaN(prop.id) && prop.partial_amount) {
+                            partial_amounts[prop.id] = Math.abs(prop.partial_amount);
+                        }
+                    });
                     process_reconciliations.push({
                         id: null,
                         type: null,
@@ -2089,11 +2096,17 @@ odoo.define("account.ReconciliationModel", function (require) {
                 line.reconciliation_proposition = [];
             });
             if (process_reconciliations.length) {
-                def = self._rpc({
+                var rpc_params = {
                     model: "account.reconciliation.widget",
                     method: "process_move_lines",
                     args: [process_reconciliations],
-                });
+                };
+                if (!_.isEmpty(partial_amounts)) {
+                    rpc_params.context = _.extend({}, session.user_context, {
+                        partial_reconcile_amounts: partial_amounts,
+                    });
+                }
+                def = self._rpc(rpc_params);
             }
 
             return def.then(function () {
@@ -2142,6 +2155,8 @@ odoo.define("account.ReconciliationModel", function (require) {
             var defs = [];
             var prop = _.find(line.reconciliation_proposition, {id: id});
             if (prop) {
+                delete prop.partial_amount;
+                delete prop.partial_amount_str;
                 line.reconciliation_proposition = _.filter(
                     line.reconciliation_proposition,
                     function (p) {
@@ -2186,8 +2201,11 @@ odoo.define("account.ReconciliationModel", function (require) {
         _computeLine: function (line) {
             return this._super(line).then(function () {
                 var props = _.reject(line.reconciliation_proposition, "invalid");
+                // The amount can only be edited (pencil) in company currency
                 _.each(line.reconciliation_proposition, function (p) {
-                    delete p.is_move_line;
+                    if (p.currency_id !== line.st_line.currency_id) {
+                        delete p.is_move_line;
+                    }
                 });
                 line.balance.type = -1;
                 if (!line.balance.amount_currency && props.length) {

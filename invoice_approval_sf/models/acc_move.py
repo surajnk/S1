@@ -100,6 +100,10 @@ class AccountMove(models.Model):
 
     @api.model
     def create(self, vals):
+        # Work on a copy: for models using _inherits on account.move (e.g. bank
+        # statement lines) this dict is shared, and a 'state' added here would
+        # leak into their own, different 'state' field.
+        vals = dict(vals)
         move_type = vals.get('move_type') or self.env.context.get('default_move_type')
         if move_type == 'out_invoice':
             vals['skip_approval'] = True
