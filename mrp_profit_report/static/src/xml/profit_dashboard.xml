@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="mrp_profit_report.NoAccess">
+    <div class="o_mpl_empty o_mpl_locked">
+        <i class="fa fa-lock"/>
+        <h2>Profit figures are restricted</h2>
+        <p>Ask your administrator for the "Manufacturing Profit &amp; Loss" access right.</p>
+    </div>
+</t>
+
+<t t-name="mrp_profit_report.Ranking">
+    <div class="o_mpl_rank">
+        <div t-foreach="data.rows" t-as="row" class="o_mpl_rank_row" role="button" tabindex="0" t-att-data-id="row.id" t-att-data-tip="row.tip">
+            <div class="o_mpl_rank_text">
+                <span class="o_mpl_rank_label" t-esc="row.label"/>
+                <strong t-attf-class="#{row.loss ? 'o_mpl_bad' : ''}" t-esc="row.amount"/>
+            </div>
+            <div class="o_mpl_rank_track"><i t-attf-class="#{row.loss ? 'neg' : ''}" t-attf-style="width: #{row.width}%"/></div>
+        </div>
+    </div>
+</t>
+
+<t t-name="mrp_profit_report.Dashboard">
+    <div class="o_mpl_page">
+        <header class="o_mpl_hero">
+            <div class="o_mpl_hero_bar">
+                <h1>Manufacturing Profit &amp; Loss</h1>
+                <div class="o_mpl_controls">
+                    <div class="o_mpl_segment" role="group" aria-label="Period">
+                        <button t-foreach="periods" t-as="p" type="button" t-att-data-period="p[0]"
+                                t-attf-class="o_mpl_period #{p[0] === period ? 'active' : ''}"
+                                t-att-aria-pressed="p[0] === period ? 'true' : 'false'" t-esc="p[1]"/>
+                    </div>
+                    <button type="button" class="o_mpl_refresh" title="Refresh" aria-label="Refresh"><i class="fa fa-refresh"/></button>
+                </div>
+            </div>
+            <div class="o_mpl_hero_main" t-if="counts.orders">
+                <span t-esc="loss ? 'You lost' : 'You made a profit of'"/>
+                <strong t-esc="hero"/>
+                <p t-if="!loss">That is <b t-esc="kept"/> kept from every <t t-esc="hundred"/> sold, after material, labour and overhead.</p>
+                <p t-if="loss">Material, labour and overhead cost more than the orders were sold for.</p>
+            </div>
+            <div class="o_mpl_hero_main" t-if="!counts.orders">
+                <strong class="o_mpl_hero_none">No finished orders yet</strong>
+                <p>No order with a sales order was finished in this period.</p>
+                <button type="button" class="o_mpl_period o_mpl_hero_btn" data-period="all" t-if="period !== 'all'">Show all time</button>
+            </div>
+        </header>
+
+        <t t-if="counts.orders">
+            <section class="o_mpl_tiles">
+                <button type="button" class="o_mpl_card o_mpl_tile o_mpl_open" data-filter="sold">
+                    <i class="fa fa-shopping-cart blue"/>
+                    <span><span class="o_mpl_label">Sales</span><strong t-esc="revenue"/><small>from <t t-esc="counts.orders"/> finished orders</small></span>
+                </button>
+                <button type="button" class="o_mpl_card o_mpl_tile o_mpl_open" data-filter="sold">
+                    <i class="fa fa-industry orange"/>
+                    <span><span class="o_mpl_label">Cost to make</span><strong t-esc="cost"/><small>material, labour, overhead</small></span>
+                </button>
+                <button type="button" class="o_mpl_card o_mpl_tile o_mpl_goto" data-tab="best">
+                    <i class="fa fa-thumbs-up green"/>
+                    <span><span class="o_mpl_label">Orders in profit</span><strong><t t-esc="counts.profitable"/> of <t t-esc="counts.orders"/></strong><small><t t-esc="counts.loss"/> lost money</small></span>
+                </button>
+                <button type="button" class="o_mpl_card o_mpl_tile o_mpl_open" data-filter="sold">
+                    <i class="fa fa-line-chart purple"/>
+                    <span><span class="o_mpl_label">Average per order</span><strong t-esc="average"/><small><t t-esc="margin"/> profit margin</small></span>
+                </button>
+            </section>
+
+            <!-- HIDDEN: Sales and cost by month + Where the sales money goes
+            <section class="o_mpl_wide">
+                <div class="o_mpl_card">
+                    <div class="o_mpl_card_head">
+                        <div><h2>Sales and cost by month</h2><small>Blue higher than orange means you made a profit</small></div>
+                        <div class="o_mpl_legend"><span><i class="rev"/>Sales</span><span><i class="cost"/>Cost</span></div>
+                    </div>
+                    <div class="o_mpl_chart">
+                        <div class="o_mpl_plot">
+                            <div t-foreach="chart.ticks" t-as="tick" class="o_mpl_tick" t-attf-style="bottom: #{tick.pos}%"><span t-esc="tick.label"/></div>
+                            <div class="o_mpl_cols">
+                                <div t-foreach="chart.columns" t-as="col" class="o_mpl_col" tabindex="0" t-att-data-tip="col.tip">
+                                    <i class="rev" t-attf-style="height: #{col.revenue}%"/><i class="cost" t-attf-style="height: #{col.cost}%"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="o_mpl_xaxis"><span t-foreach="chart.columns" t-as="col" t-esc="col.label"/></div>
+                    </div>
+                </div>
+                <div class="o_mpl_card">
+                    <div class="o_mpl_card_head"><div><h2 t-esc="split.earned ? 'Where the sales money goes' : 'What the cost is made of'"/><small t-esc="split.earned ? 'How your sales are split between costs and profit' : 'How the total cost is split'"/></div></div>
+                    <div class="o_mpl_ring" t-attf-style="background: #{split.ring}">
+                        <div><strong t-esc="split.center"/><span t-esc="split.caption"/></div>
+                    </div>
+                    <table class="o_mpl_split">
+                        <tr t-foreach="split.rows" t-as="row" t-attf-class="o_mpl_split_#{row.key}">
+                            <th><i t-attf-style="background: #{row.color}"/><t t-esc="row.label"/></th>
+                            <td class="o_mpl_num" t-esc="row.amount"/>
+                            <td class="o_mpl_num o_mpl_label" t-esc="row.share"/>
+                        </tr>
+                    </table>
+                </div>
+            </section>
+            END HIDDEN -->
+
+            <section class="o_mpl_three">
+                <!-- HIDDEN: Best customers + Best products
+                <div class="o_mpl_card" data-field="partner_id.commercial_partner_id">
+                    <div class="o_mpl_card_head"><div><h2>Best customers</h2><small>Profit earned from each customer. Click one to see its orders.</small></div></div>
+                    <t t-call="mrp_profit_report.Ranking"><t t-set="data" t-value="customers"/></t>
+                </div>
+                <div class="o_mpl_card" data-field="product_id">
+                    <div class="o_mpl_card_head"><div><h2>Best products</h2><small>Profit earned from each product. Click one to see its orders.</small></div></div>
+                    <t t-call="mrp_profit_report.Ranking"><t t-set="data" t-value="products"/></t>
+                </div>
+                END HIDDEN -->
+                <div class="o_mpl_card">
+                    <div class="o_mpl_card_head"><div><h2>Needs your attention</h2><small>Manufacturing orders to look at. Click to see them below.</small></div></div>
+                    <button type="button" class="o_mpl_todo o_mpl_goto" data-tab="loss" t-if="counts.loss">
+                        <i class="fa fa-arrow-down red"/>
+                        <span><strong><t t-esc="counts.loss"/> lost money</strong><small>Cost was higher than the sales price</small></span>
+                        <i class="fa fa-angle-right"/>
+                    </button>
+                    <button type="button" class="o_mpl_todo o_mpl_goto" data-tab="review" t-if="counts.review">
+                        <i class="fa fa-exclamation-triangle amber"/>
+                        <span><strong><t t-esc="counts.review"/> with costs to check</strong><small>A cost is missing or looks unusual, so the profit may be wrong</small></span>
+                        <i class="fa fa-angle-right"/>
+                    </button>
+                    <button type="button" class="o_mpl_todo o_mpl_goto" data-tab="no_sale" t-if="counts.no_sale">
+                        <i class="fa fa-chain-broken grey"/>
+                        <span><strong><t t-esc="counts.no_sale"/> without a sales order</strong><small>Not counted in the profit on this page</small></span>
+                        <i class="fa fa-angle-right"/>
+                    </button>
+                    <p class="o_mpl_none" t-if="!counts.loss and !counts.review and !counts.no_sale"><i class="fa fa-check-circle o_mpl_good"/> Nothing to check</p>
+                </div>
+            </section>
+        </t>
+
+        <section class="o_mpl_card o_mpl_orders" t-if="counts.orders or counts.no_sale"/>
+
+        <!-- HIDDEN: How is this calculated
+            <details class="o_mpl_help">
+            <summary>How is this calculated?</summary>
+            <ul>
+                <li><b>Sales:</b> sales order price × quantity ordered for production, for finished manufacturing orders.</li>
+                <li><b>Material:</b> the material cost saved on the manufacturing order.</li>
+                <li><b>Labour and overhead:</b> the accounting entries posted from the work order timers.</li>
+                <li><b>Profit:</b> sales minus material, labour and overhead. Office and selling expenses are not included.</li>
+            </ul>
+        </details>
+            END HIDDEN -->
+        <div class="o_mpl_tip" role="status"/>
+    </div>
+</t>
+
+<t t-name="mrp_profit_report.Orders">
+    <div class="o_mpl_card_head">
+        <div><h2>Finished manufacturing orders</h2><small>What each order sold for, what it cost and what you earned. Click a row to open the order.</small></div>
+        <button type="button" class="o_mpl_link o_mpl_open" data-filter="sold">View all orders <i class="fa fa-angle-right"/></button>
+    </div>
+    <div class="o_mpl_tabs">
+        <button t-foreach="tabs" t-as="item" type="button" t-att-data-tab="item[0]"
+                t-attf-class="o_mpl_tab #{item[0] === tab ? 'active' : ''}"
+                t-att-aria-pressed="item[0] === tab ? 'true' : 'false'"><t t-esc="item[1]"/> <span t-esc="item[2]"/></button>
+    </div>
+    <div class="o_mpl_scroll" t-if="table.rows.length">
+        <table class="o_mpl_table">
+            <thead><tr>
+                <th>Order</th><th>Customer and product</th>
+                <th class="o_mpl_num">Quantity</th><th class="o_mpl_num">Sales</th><th class="o_mpl_num">Cost</th>
+                <th class="o_mpl_num">Profit</th><th class="o_mpl_num">Margin</th><th>Costs</th>
+            </tr></thead>
+            <tbody>
+                <tr t-foreach="table.rows" t-as="o" class="o_mpl_row" tabindex="0" t-att-data-id="o.id">
+                    <td class="o_mpl_nowrap"><strong t-esc="o.name"/><small t-esc="o.date_text"/></td>
+                    <td><div class="o_mpl_cut" t-att-title="o.customer" t-esc="o.customer or 'No customer'"/><small t-esc="o.product"/></td>
+                    <td class="o_mpl_num" t-esc="o.quantity_text"/><td class="o_mpl_num" t-esc="o.revenue_text"/>
+                    <td class="o_mpl_num" t-esc="o.cost_text"/>
+                    <td t-attf-class="o_mpl_num o_mpl_strong #{o.loss ? 'o_mpl_bad' : o.status === 'no_sale' ? '' : 'o_mpl_good'}" t-esc="o.profit_text"/>
+                    <td class="o_mpl_num" t-esc="o.margin_text"/>
+                    <td><span t-attf-class="o_mpl_badge #{o.status === 'ok' ? 'ok' : 'warn'}"><i t-attf-class="fa #{o.status === 'ok' ? 'fa-check' : 'fa-exclamation-triangle'}"/> <t t-esc="o.status_label"/></span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p t-if="!table.rows.length" class="o_mpl_none">No orders here for this period.</p>
+    <p t-if="table.total gt table.rows.length" class="o_mpl_more">Showing <t t-esc="table.rows.length"/> of <t t-esc="table.total"/></p>
+</t>
+</templates>

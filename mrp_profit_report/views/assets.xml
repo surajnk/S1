@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="assets_backend" name="Manufacturing Profit and Loss assets" inherit_id="web.assets_backend">
+        <xpath expr="." position="inside">
+            <link rel="stylesheet" type="text/scss" href="/mrp_profit_report/static/src/scss/profit_dashboard.scss"/>
+            <script type="text/javascript" src="/mrp_profit_report/static/src/js/profit_dashboard.js"/>
+            <script type="text/javascript" src="/mrp_profit_report/static/src/js/profit_list.js"/>
+        </xpath>
+    </template>
+</odoo>
