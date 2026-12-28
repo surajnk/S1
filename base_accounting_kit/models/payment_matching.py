@@ -28,24 +28,53 @@ class AccountReconciliation(models.AbstractModel):
             :returns dict: used as a hook to add additional keys.
         """
         st_lines = self.env['account.bank.statement.line'].browse(st_line_ids)
-        AccountMoveLine = self.env['account.move.line']
         ctx = dict(self._context, force_price_include=False)
 
         processed_moves = self.env['account.move']
         for st_line, datum in zip(st_lines, copy.deepcopy(data)):
-            payment_aml_rec = AccountMoveLine.browse(datum.get('payment_aml_ids', []))
-
-            for aml_dict in datum.get('counterpart_aml_dicts', []):
-                aml_dict['move_line'] = AccountMoveLine.browse(aml_dict['counterpart_aml_id'])
-                del aml_dict['counterpart_aml_id']
-
             if datum.get('partner_id') is not None:
                 st_line.write({'partner_id': datum['partner_id']})
 
             ctx['default_to_check'] = datum.get('to_check')
-            moves = st_line.with_context(ctx).reconcile(datum.get('lines_vals_list', []), to_check=datum.get('to_check', False))
+            st_line.with_context(ctx).reconcile(
+                self._prepare_lines_vals_list(st_line, datum),
+                to_check=datum.get('to_check', False),
+            )
+            processed_moves |= st_line.move_id
 
         return {'moves': processed_moves.ids, 'statement_line_ids': processed_moves.mapped('line_ids.statement_line_id').ids}
+
+    @api.model
+    def _prepare_lines_vals_list(self, st_line, datum):
+        """ Convert the data sent by the reconciliation widget into the
+            'lines_vals_list' expected by account.bank.statement.line.reconcile().
+
+            :param st_line: the account.bank.statement.line to reconcile
+            :param datum: dict with the keys 'counterpart_aml_dicts',
+                'payment_aml_ids' and 'new_aml_dicts'
+            :returns list of dicts
+        """
+        # Amounts typed/shown in the widget are in the statement line currency
+        currency = (
+            st_line.foreign_currency_id
+            or st_line.journal_id.currency_id
+            or st_line.company_id.currency_id
+        )
+
+        # Existing payments are matched for their whole residual amount
+        lines_vals_list = [{'id': aml_id} for aml_id in datum.get('payment_aml_ids') or []]
+
+        for aml_dict in (datum.get('counterpart_aml_dicts') or []) + (datum.get('new_aml_dicts') or []):
+            vals = dict(aml_dict)
+            aml_id = vals.pop('counterpart_aml_id', None)
+            if aml_id:
+                vals['id'] = aml_id
+            # The journal is always the one of the statement line's entry
+            vals.pop('journal_id', None)
+            vals['balance'] = (vals.pop('debit', 0.0) or 0.0) - (vals.pop('credit', 0.0) or 0.0)
+            vals['currency_id'] = currency.id
+            lines_vals_list.append(vals)
+        return lines_vals_list
 
     @api.model
     def get_move_lines_for_bank_statement_line(self, st_line_id, partner_id=None, excluded_ids=None, search_str=False, offset=0, limit=None, mode=None):

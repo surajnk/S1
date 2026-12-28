@@ -888,16 +888,13 @@ class AccountReconciliation(models.AbstractModel):
                 and line.currency_id
                 or company_currency
             )
-            branch = ''
-            if line.branch_id:
-                branch = line.branch_id.name
             ret_line = {
                 "id": line.id,
                 "name": line.name
                 and line.name != "/"
                 and line.move_id.name != line.name
                 and line.move_id.name + ": " + line.name
-                or line.move_id.name +': ' + branch,
+                or line.move_id.name,
                 "ref": line.move_id.ref or "",
                 # For reconciliation between statement transactions and already
                 # registered payments (eg. checks)
