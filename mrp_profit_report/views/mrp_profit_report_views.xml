@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mrp_profit_report_tree" model="ir.ui.view">
+        <field name="name">mrp.profit.report.tree</field>
+        <field name="model">mrp.profit.report</field>
+        <field name="arch" type="xml">
+            <tree js_class="mrp_profit_list" create="0" edit="0" delete="0" decoration-danger="profit &lt; 0 and status != 'no_sale'" decoration-muted="status == 'no_sale'">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="branch_id" optional="hide"/>
+                <field name="quantity"/>
+                <field name="revenue" sum="Revenue"/>
+                <field name="material_cost" sum="Material"/>
+                <field name="labour_cost" sum="Labour"/>
+                <field name="overhead_cost" sum="Overhead"/>
+                <field name="total_cost" sum="Total Cost"/>
+                <field name="profit" sum="Profit / Loss"/>
+                <field name="margin"/>
+                <field name="status" widget="badge" decoration-success="status == 'ok'" decoration-warning="status != 'ok'"/>
+                <field name="currency_id" invisible="1"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_mrp_profit_report_pivot" model="ir.ui.view">
+        <field name="name">mrp.profit.report.pivot</field>
+        <field name="model">mrp.profit.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Profit &amp; Loss">
+                <field name="product_id" type="row"/>
+                <field name="revenue" type="measure"/>
+                <field name="total_cost" type="measure"/>
+                <field name="profit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_mrp_profit_report_graph" model="ir.ui.view">
+        <field name="name">mrp.profit.report.graph</field>
+        <field name="model">mrp.profit.report</field>
+        <field name="arch" type="xml">
+            <graph string="Profit &amp; Loss" type="bar">
+                <field name="date" interval="month" type="row"/>
+                <field name="profit" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_mrp_profit_report_search" model="ir.ui.view">
+        <field name="name">mrp.profit.report.search</field>
+        <field name="model">mrp.profit.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="sale_order_id"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <filter name="sold" string="With Sales Order" domain="[('status', '!=', 'no_sale')]"/>
+                <filter name="loss" string="Loss Making" domain="[('profit', '&lt;', 0), ('status', '!=', 'no_sale')]"/>
+                <filter name="review" string="Needs Review" domain="[('status', 'not in', ('ok', 'no_sale'))]"/>
+                <filter name="no_sale" string="No Sales Order" domain="[('status', '=', 'no_sale')]"/>
+                <separator/>
+                <filter name="date" string="Finished On" date="date"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_branch" string="Branch" context="{'group_by': 'branch_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_mrp_profit_report" model="ir.actions.act_window">
+        <field name="name">Profit &amp; Loss by Order</field>
+        <field name="res_model">mrp.profit.report</field>
+        <field name="view_mode">tree,pivot,graph</field>
+    </record>
+
+    <record id="action_profit_dashboard" model="ir.actions.client">
+        <field name="name">Profit &amp; Loss</field>
+        <field name="tag">mrp_profit_dashboard</field>
+    </record>
+    <menuitem id="menu_profit_dashboard" name="PROFIT &amp; LOSS"
+              parent="ks_dashboard_ninja.board_menu_root" action="action_profit_dashboard"
+              groups="mrp_profit_report.group_profit_dashboard" sequence="11"/>
+</odoo>

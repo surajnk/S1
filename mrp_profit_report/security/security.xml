@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_profit_dashboard" model="res.groups">
+        <field name="name">Manufacturing Profit &amp; Loss</field>
+        <field name="comment">Can see the revenue, cost and profit of manufacturing orders.</field>
+        <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+    </record>
+    <record id="rule_mrp_profit_report_company" model="ir.rule">
+        <field name="name">Manufacturing Profit &amp; Loss: multi-company</field>
+        <field name="model_id" ref="model_mrp_profit_report"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
