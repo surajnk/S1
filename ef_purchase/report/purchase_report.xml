@@ -338,9 +338,9 @@
                     <tr style="font-size:10pt; text-align:left;">
                         <td colspan="2"></td>
                         <td colspan="3">
-                            <t t-if="line.customer_ref">
+                            <t t-if="line.vendor_ref">
                                 &amp;
-                                <t t-esc="line.customer_ref"/>
+                                <t t-esc="line.vendor_ref"/>
                             </t>
                             <t t-set="selection_list"
                                t-value="line.product_id._fields['x_FSC'].selection(line.product_id)"/>
