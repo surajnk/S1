@@ -13,7 +13,7 @@
     'company': 'Vaikalp Tech Ventures LLP',
     'maintainer': 'Jignesh Mehta',
     'website': 'https://www.vaikalp.com',
-    'version': '14.0.0.1',
+    'version': '14.0.0.2',
     'depends': ['purchase', 'custom_partner', 'sale_management', 'ef_product'],
     'data': [
         'security/ir.model.access.csv',

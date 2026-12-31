@@ -194,7 +194,12 @@ class PurchaseOrderLine(models.Model):
     notes_comments = fields.Char('Notes(Comments)')
     price_unit = fields.Float(string="Unit Price", digits=dp.get_precision('EF Price'))
     product_uom = fields.Many2one('uom.uom', string='Unit of Measure', domain="[('x_frequent_purchase', '=', True)]")
-    customer_ref = fields.Char(string='Customer Reference')
+    vendor_ref = fields.Char(
+        string='Vendor Reference',
+        compute='_compute_vendor_ref',
+        store=True,
+        readonly=False,
+    )
     default_product_uom = fields.Many2one(
         'uom.uom',
         string='Stock UoM',
@@ -302,8 +307,19 @@ class PurchaseOrderLine(models.Model):
 
         return name
 
+    @api.depends('product_id', 'order_id.partner_id')
+    def _compute_vendor_ref(self):
+        for line in self:
+            vendor_ref = False
+            partner = line.order_id.partner_id
+            if line.product_id and partner:
+                for seller in line.product_id.seller_ids:
+                    if seller.name and seller.name.id in (partner.id, partner.parent_id.id):
+                        vendor_ref = seller.vendor_product_code
+                        break
+            line.vendor_ref = vendor_ref
+
     def _product_id_change(self):
-        self.customer_ref = self.product_id.x_ExtReference
         self.notes_comments = self.product_id.default_code
         return super(PurchaseOrderLine, self)._product_id_change()
 

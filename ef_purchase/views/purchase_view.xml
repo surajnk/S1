@@ -28,12 +28,12 @@
             <xpath expr="/form/sheet/notebook/page[@name='products']/field[@name='order_line']/tree/field[@name='price_unit']" position="before">
                 <field name="converted_product_qty"/>
                 <field name="default_product_uom"/>
-                <field name="customer_ref"/>
+                <field name="vendor_ref"/>
                 <field name="required_date"/>
                 <field name="notes_comments"/>
             </xpath>
             <xpath expr="/form/sheet/notebook/page[@name='products']/field[@name='order_line']/form/group/group/field[@name='analytic_tag_ids']" position="after">
-                <field name="customer_ref"/>
+                <field name="vendor_ref"/>
                 <field name="required_date"/>
                 <field name="notes_comments"/>
             </xpath>
