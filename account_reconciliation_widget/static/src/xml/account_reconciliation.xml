@@ -473,10 +473,7 @@
         </t>
         <span class="line_amount">
             <t t-if="!line.partial_amount_str" t-raw="line.amount_str" />
-            <t
-                    t-if="line.partial_amount_str &amp;&amp; line.partial_amount != line.amount"
-                    t-raw="line.partial_amount_str"
-                />
+            <t t-if="line.partial_amount_str" t-raw="line.partial_amount_str" />
         </span>
     </span>
 </t>
@@ -509,6 +506,35 @@
             <t t-esc="line.label || line.name" />
             <t t-if="line.ref &amp;&amp; line.ref.length"> : </t>
             <t t-esc="line.ref" />
+            <!-- Manual reconciliation: the discount can be changed with its pencil -->
+            <span
+                    t-if="proposition == true &amp;&amp; line.term_discount"
+                    class="discount_cell ml-2"
+                >
+                <!-- Amount typed on the invoice: the discount is only given if asked -->
+                <label t-if="line.partial_amount" class="apply_discount mb-0">
+                    <input
+                            type="checkbox"
+                            t-att-checked="line.apply_discount ? 'checked' : undefined"
+                        />
+                    Apply discount
+                </label>
+                <span t-else="" class="text-success">Discount deducted:</span>
+                <span class="discount_value"><t t-esc="line.discount_str" /></span>
+                <i class="fa fa-pencil edit_discount" title="Change the discount" />
+                <input class="edit_discount_input text-right d-none" />
+                <span t-if="line.settled_str" class="settled_total text-success">
+                    (Total off the invoice: <t t-esc="line.settled_str" />)
+                </span>
+                <span t-if="line.discount_warning" class="discount_warning text-danger">
+                    <i class="fa fa-exclamation-triangle" />
+                    Above the payment term discount (<t t-esc="line.discount_limit_str" />)
+                </span>
+            </span>
+            <span
+                    t-elif="line.discount_amount_str &amp;&amp; !line.partial_amount"
+                    class="text-success ml-2"
+                >(Discount deducted: <t t-esc="line.discount_amount_str" />)</span>
         </td>
         <td class="cell_left">
             <t t-if="line.amount &lt; 0">
@@ -541,6 +567,8 @@
         <tr><td>Amount</td><td><t t-raw="line.total_amount_str" /><t
                         t-if="line.total_amount_currency_str"
                     > (<t t-esc="line.total_amount_currency_str" />)</t></td></tr>
+        <tr t-if="line.discount_amount_str &amp;&amp; !line.partial_amount"><td
+                >Discount deducted</td><td><t t-esc="line.discount_amount_str" /></td></tr>
         <tr t-if="line.is_partially_reconciled"><td>Residual</td><td>
             <t t-raw="line.amount_str" /><t t-if="line.amount_currency_str"> (<t
                             t-esc="line.amount_currency_str"

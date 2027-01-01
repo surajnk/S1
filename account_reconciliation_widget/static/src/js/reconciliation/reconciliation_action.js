@@ -28,6 +28,8 @@ odoo.define("account.ReconciliationClientAction", function (require) {
             getPartialAmount: "_onActionPartialAmount",
             quick_create_proposition: "_onAction",
             partial_reconcile: "_onAction",
+            toggle_discount: "_onAction",
+            edit_discount: "_onAction",
             validate: "_onValidate",
             close_statement: "_onCloseStatement",
             load_more: "_onLoadMore",
