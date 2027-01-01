@@ -47,6 +47,26 @@ class AccountPaymentTerm(models.Model):
                 ln.discount_income_account_id = 0
                 ln.discount_expense_account_id = 0
 
+    def compute(self, value, date_ref=False, currency=None):
+        """Percent lines can be typed as 50 or as 0.5 (= 50/100): both mean 50%.
+
+        Odoo itself reads 0.5 as half a percent. The percent lines typed as a
+        fraction are given to it as 50, without changing the saved term.
+        """
+        self.ensure_one()
+        fractions = self.line_ids.filtered(
+            lambda l: l.value == "percent" and 0 < l.value_amount < 1
+        )
+        if not fractions:
+            return super().compute(value, date_ref=date_ref, currency=currency)
+        term = self.new(origin=self)
+        for line in term.line_ids:
+            if line.value == "percent" and 0 < line.value_amount < 1:
+                line.value_amount *= 100
+        return super(AccountPaymentTerm, term).compute(
+            value, date_ref=date_ref, currency=currency
+        )
+
     def _get_last_discount_date(self, invoice_date):
         """Return the last day on which a discount is available, or False."""
         self.ensure_one()
@@ -76,7 +96,7 @@ class AccountPaymentTerm(models.Model):
                 )
 
                 if line.is_allow_give_discount:
-                    payment_discount = round((amount * line.discount) / 100.0, 2)
+                    payment_discount = round((amount * line._get_discount_percent()) / 100.0, 2)
                     if invoice.move_type in ("out_invoice", "in_refund"):
                         discount_account_id = line.discount_expense_account_id.id
                     else:
@@ -84,7 +104,7 @@ class AccountPaymentTerm(models.Model):
                     break
                 else:
                     if line.discount and payment_date <= till_discount_date:
-                        payment_discount = round((amount * line.discount) / 100.0, 2)
+                        payment_discount = round((amount * line._get_discount_percent()) / 100.0, 2)
                         if invoice.move_type in ("out_invoice", "in_refund"):
                             discount_account_id = line.discount_expense_account_id.id
                         else:
@@ -127,7 +147,12 @@ class AccountPaymentTermLine(models.Model):
     is_discount = fields.Boolean(
         related="payment_id.is_discount", string="Early Payment Discount", readonly=True
     )
-    discount = fields.Float("Discount (%)", digits=(4, 2))
+    value_amount = fields.Float(
+        help="Percent: 50 or 0.5 both mean 50%. Fixed Amount: the amount of money."
+    )
+    discount = fields.Float(
+        "Discount (%)", digits=(4, 2), help="2 or 0.02 both mean 2%."
+    )
     discount_days = fields.Integer("Discount Days")
     discount_income_account_id = fields.Many2one(
         "account.account",
@@ -147,8 +172,20 @@ class AccountPaymentTermLine(models.Model):
     #         #_logger.info("Boolean'%s'",rec.x_unit_req)
     #         self.is_allow_give_discount = False
 
-    @api.onchange("discount")
-    def OnchangeDiscount(self):
-        if not self.discount:
-            return {}
-        self.value_amount = round(1 - (self.discount / 100.0), 2)
+    def _get_discount_percent(self):
+        """Discounts can be typed as 2 or as 0.02 (= 2/100): both mean 2%."""
+        self.ensure_one()
+        return self.discount * 100 if 0 < self.discount < 1 else self.discount
+
+    @api.onchange("value")
+    def _onchange_value(self):
+        """The value means something else for each type, so it is not carried over:
+        - balance: whatever is left of the invoice, no value needed
+        - percent: share of the invoice, 0-100 (50 for 50%)
+        - fixed: an amount of money
+        The early payment discount is separate and never changes the value.
+        """
+        if self.value != "balance" and self.value == self._origin.value:
+            self.value_amount = self._origin.value_amount
+        else:
+            self.value_amount = 0.0
