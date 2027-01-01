@@ -12,7 +12,7 @@
     'author': 'ATC ONLINE LLP',
     'company': 'ATC ONLINE LLP',
     'maintainer': 'Suraj',
-    'version': '14.0.0.1',
+    'version': '14.0.0.2',
     'depends': ['sale_management','mrp','purchase','branch','stock',],
     'data': [
         'security/ir.model.access.csv',
