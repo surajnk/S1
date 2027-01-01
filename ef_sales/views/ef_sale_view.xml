@@ -251,6 +251,7 @@
                 <field name="x_order_publisher" options="{'no_quick_create':True,'no_create_edit':True,'no_open': True}" class="oe_inline"/>
                 <field name="x_ref1"/>
                 <field name="x_ref2"/>
+                <field name="customer_ref"/>
                 <field name="x_sale_material_orientation" widget="selection"/>
                 <field name="x_order_master_yards"/>
                 <field name="x_approx_material_weight"/>
