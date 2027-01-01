@@ -956,6 +956,30 @@ class SaleOrderMessage(models.Model):
 class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
 
+    customer_ref = fields.Char(
+        string='Customer Reference',
+        compute='_compute_customer_ref',
+        store=True,
+        readonly=False,
+    )
+
+    @api.depends(
+        'product_id',
+        'order_id.partner_id',
+        'product_id.product_tmpl_id.customer_ref_ids.partner_id',
+        'product_id.product_tmpl_id.customer_ref_ids.cust_ref_code',
+    )
+    def _compute_customer_ref(self):
+        for line in self:
+            cust_ref = False
+            partner = line.order_id.partner_id
+            if line.product_id and partner:
+                for ref in line.product_id.product_tmpl_id.customer_ref_ids:
+                    if ref.partner_id.id in (partner.id, partner.parent_id.id):
+                        cust_ref = ref.cust_ref_code
+                        break
+            line.customer_ref = cust_ref
+
     # def _prepare_invoice_line(self, **optional_values):
     #     res = super(SaleOrderLine, self)._prepare_invoice_line(**optional_values)
     #     if self.is_downpayment:  # Check if the line is a downpayment

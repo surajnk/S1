@@ -10,3 +10,4 @@ from . import extra_knives
 from . import product_embossing
 from . import product_novaflow
 from . import on_order_wizard
+from . import product_customer_ref

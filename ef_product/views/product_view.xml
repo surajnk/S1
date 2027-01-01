@@ -167,6 +167,26 @@
         </field>
     </record>
 
+    <!-- Product Template: Customer Ref Codes on Sales tab -->
+    <record id="product_template_form_view_customer_ref_atc" model="ir.ui.view">
+        <field name="name">product.template.form.view.customer.ref.atc</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sales']" position="attributes">
+                <attribute name="invisible">0</attribute>
+            </xpath>
+            <xpath expr="//group[@name='sale']" position="inside">
+                <field name="customer_ref_ids" nolabel="1" colspan="2">
+                    <tree editable="bottom">
+                        <field name="partner_id"/>
+                        <field name="cust_ref_code"/>
+                    </tree>
+                </field>
+            </xpath>
+        </field>
+    </record>
+
     <record id="product_category_form_view_inherit_atc" model="ir.ui.view">
         <field name="name">product.category.form.view.inherit.atc</field>
         <field name="model">product.category</field>

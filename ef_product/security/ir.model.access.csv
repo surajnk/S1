@@ -24,3 +24,4 @@ access_cust_quantity_pricelist,access.cust.quantity.pricelist,model_cust_quantit
 access_product_novaflow,access.product.novaflow,model_product_novaflow,,1,1,1,1
 access_on_order_detail_wizard,on.order.detail.wizard,model_on_order_detail_wizard,base.group_user,1,1,1,1
 access_on_order_detail_line,on.order.detail.line,model_on_order_detail_line,base.group_user,1,1,1,1
+access_product_customer_ref,access.product.customer.ref,model_product_customer_ref,,1,1,1,1
