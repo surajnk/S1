@@ -203,6 +203,13 @@ class RollLinesWiz(models.TransientModel):
         string='Existing Roll',
     )
 
+    @api.constrains('roll_id', 'existing_roll_id')
+    def _check_roll_or_existing_roll(self):
+        for rec in self:
+            if bool(rec.roll_id) == bool(rec.existing_roll_id):
+                raise ValidationError(_(
+                    "Select either a new Roll Id or an Existing Roll for each roll line, not both and not neither."))
+
     @api.constrains('consumed_qty')
     def _check_consumed_qty_positive(self):
         for rec in self:
