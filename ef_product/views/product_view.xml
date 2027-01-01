@@ -62,15 +62,15 @@
             </field>
             <xpath expr="//field[@name='barcode']" position="after">
                 <field name="x_ExtReference"/>
-                <field name="x_minimum_qty"/>
-                <field name="x_maximum_qty"/>
+                <!-- <field name="x_minimum_qty"/> -->
+                <!-- <field name="x_maximum_qty"/> -->
                 <field name="x_product_conversion"/>
             </xpath>
             <xpath expr="//field[@name='uom_po_id']" position="after">
                 <field name="x_item_width"/>
                 <field name="x_item_length"/>
                 <field name="x_FSC"/>
-                <field name="x_tolerances"/>
+                <!-- <field name="x_tolerances"/> -->
                 <field name="x_tolerances_m2"/>              
                 <field name="x_reorder_qty"/>
                 <field name="x_product_embossing"/>
@@ -239,16 +239,16 @@
             </field>
             <xpath expr="//field[@name='barcode']" position="after">
                 <field name="x_ExtReference"/>
-                <field name="x_minimum_qty"/>
-                <field name="x_maximum_qty"/>
+                <!-- <field name="x_minimum_qty"/> -->
+                <!-- <field name="x_maximum_qty"/> -->
                 <field name="x_product_conversion"/>
             </xpath>
             <xpath expr="//field[@name='uom_po_id']" position="after">
                 <field name="x_item_width"/>
                 <field name="x_item_length"/>
                 <field name="x_FSC"/>
-                <field name="x_tolerances"/>
-		<field name="x_tolerances_m2"/>
+                <!-- <field name="x_tolerances"/> -->
+                <field name="x_tolerances_m2"/>
                 <field name="x_reorder_qty"/>
                 <field name="x_product_product_embossing"/>
                 <field name="x_product_product_novaflow" readonly="1"/>
