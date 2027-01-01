@@ -231,9 +231,13 @@ odoo.define("account.ReconciliationRenderer", function (require) {
             "click .accounting_view tfoot": "_onChangeTab",
             click: "_onTogglePanel",
             "click .o_field_widget": "_onStopPropagation",
-            "keydown .o_input, .edit_amount_input": "_onStopPropagation",
+            "keydown .o_input, .edit_amount_input, .edit_discount_input":
+                "_onStopPropagation",
             "click .o_notebook li a": "_onChangeTab",
             "click .cell": "_onEditAmount",
+            "click .discount_cell": "_onStopPropagation",
+            "click .edit_discount, .discount_value": "_onEditDiscount",
+            "change .apply_discount input": "_onToggleDiscount",
             "change input.filter": "_onFilterChange",
             "click .match .load-more a": "_onLoadMore",
             "click .match .mv_line td": "_onSelectMoveLine",
@@ -899,6 +903,53 @@ odoo.define("account.ReconciliationRenderer", function (require) {
                 data: {mvLineId: moveLineId, amount: $line.val()},
             });
         },
+        /**
+         * @private
+         * @param {Event} event
+         */
+        _onToggleDiscount: function (event) {
+            event.stopPropagation();
+            var $input = $(event.target);
+            this.trigger_up("toggle_discount", {
+                data: {
+                    mvLineId: $input.closest(".mv_line").data("line-id"),
+                    checked: $input.is(":checked"),
+                },
+            });
+        },
+        /**
+         * Show the input to change the discount of the invoice
+         *
+         * @private
+         * @param {MouseEvent} event
+         */
+        _onEditDiscount: function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            var $cell = $(event.target).closest(".discount_cell");
+            var $value = $cell.find(".discount_value");
+            $cell.find(".edit_discount, .discount_value").addClass("d-none");
+            $cell
+                .find(".edit_discount_input")
+                .removeClass("d-none")
+                .val($value.text().replace(/[^0-9.,]/g, ""))
+                .focus()
+                .select();
+        },
+        /**
+         * @private
+         * @param {Event} event
+         */
+        _editDiscount: function (event) {
+            event.stopPropagation();
+            var $input = $(event.target);
+            this.trigger_up("edit_discount", {
+                data: {
+                    mvLineId: $input.closest(".mv_line").data("line-id"),
+                    amount: $input.val(),
+                },
+            });
+        },
         _onEditAmount: function (event) {
             event.preventDefault();
             event.stopPropagation();
@@ -991,6 +1042,14 @@ odoo.define("account.ReconciliationRenderer", function (require) {
         _onInputKeyup: function (event) {
             var target_partner_id = $(event.target).parents('[name="partner_id"]');
             if (target_partner_id.length === 1) {
+                return;
+            }
+            if ($(event.target).hasClass("edit_discount_input")) {
+                if (event.keyCode === 13) {
+                    $(event.target).blur();
+                } else if (event.type !== "keyup") {
+                    this._editDiscount(event);
+                }
                 return;
             }
             if (event.keyCode === 13) {

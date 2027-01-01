@@ -1263,7 +1263,7 @@ odoo.define("account.ReconciliationModel", function (require) {
 
                 _.each(reconciliation_proposition, function (prop) {
                     if (!prop.invalid) {
-                        total -= prop.partial_amount || prop.amount;
+                        total -= self._getMatchedAmount(prop, formatOptions);
                         if (isOtherCurrencyId) {
                             amount_currency -=
                                 (prop.amount < 0 ? -1 : 1) *
@@ -1311,6 +1311,16 @@ odoo.define("account.ReconciliationModel", function (require) {
                         : -1
                     : 1;
             });
+        },
+        /**
+         * Amount of the proposition deducted from the balance
+         *
+         * @private
+         * @param {Object} prop
+         * @returns {Number}
+         */
+        _getMatchedAmount: function (prop) {
+            return prop.partial_amount || prop.amount;
         },
         /**
          *
@@ -1837,6 +1847,234 @@ odoo.define("account.ReconciliationModel", function (require) {
         // --------------------------------------------------------------------------
 
         /**
+         * Give or not the early payment discount on an amount typed with the pencil
+         *
+         * @param {String} handle
+         * @param {Object} data
+         * @returns {Promise}
+         */
+        toggleDiscount: function (handle, data) {
+            var line = this.getLine(handle);
+            var prop = _.find(line.reconciliation_proposition, {id: data.mvLineId});
+            if (prop) {
+                prop.apply_discount =
+                    data.checked &&
+                    this._checkSettledTotal(
+                        prop,
+                        Math.abs(prop.partial_amount || 0),
+                        prop.discount
+                    );
+            }
+            return this._computeLine(line);
+        },
+        /**
+         * The amount typed plus the discount can't be above the open amount of the
+         * invoice: warn the user otherwise
+         *
+         * @private
+         * @param {Object} prop
+         * @param {Number} amount taken from the payment
+         * @param {Number} discount
+         * @returns {Boolean}
+         */
+        _checkSettledTotal: function (prop, amount, discount) {
+            var total = utils.round_decimals(amount + discount, 2);
+            if (total - prop.open_amount <= 0.005) {
+                return true;
+            }
+            this.do_warn(
+                _.str.sprintf(
+                    _t(
+                        "Amount %s + discount %s = %s is above the amount still to pay on the invoice (%s)"
+                    ),
+                    amount.toFixed(2),
+                    discount.toFixed(2),
+                    total.toFixed(2),
+                    prop.open_amount.toFixed(2)
+                )
+            );
+            return false;
+        },
+        /**
+         * Invoice with a discount: the amount typed is what the payment covers, the
+         * discount comes on top of it.
+         *
+         * @override
+         */
+        partialReconcile: function (handle, data) {
+            var line = this.getLine(handle);
+            var prop = _.find(line.reconciliation_proposition, {id: data.mvLineId});
+            var amount = NaN;
+            try {
+                amount = utils.round_decimals(field_utils.parse.float(data.amount), 2);
+            } catch (err) {
+                // Not a number: warning in the super
+            }
+            if (!prop || !prop.term_discount || isNaN(amount) || amount <= 0) {
+                return this._super.apply(this, arguments);
+            }
+            if (Math.abs(prop.open_amount - prop.discount - amount) <= 0.005) {
+                // Whole invoice, less its discount
+                delete prop.partial_amount;
+                delete prop.partial_amount_str;
+            } else if (
+                this._checkSettledTotal(
+                    prop,
+                    amount,
+                    prop.apply_discount ? prop.discount : 0
+                )
+            ) {
+                prop.partial_amount = (prop.amount > 0 ? 1 : -1) * amount;
+                prop.partial_amount_str = field_utils.format.monetary(
+                    amount,
+                    {},
+                    {currency_id: line.st_line.currency_id}
+                );
+            }
+            return this._computeLine(line);
+        },
+        /**
+         * Change the discount of an invoice; empty to get back the calculated one
+         *
+         * @param {String} handle
+         * @param {Object} data
+         * @returns {Promise}
+         */
+        editDiscount: function (handle, data) {
+            var line = this.getLine(handle);
+            var prop = _.find(line.reconciliation_proposition, {id: data.mvLineId});
+            var partial = prop && Math.abs(prop.partial_amount || 0);
+            if (prop && !data.amount.trim()) {
+                if (
+                    !partial ||
+                    !prop.apply_discount ||
+                    this._checkSettledTotal(prop, partial, prop.term_discount)
+                ) {
+                    delete prop.custom_discount;
+                }
+            } else if (prop) {
+                var discount = NaN;
+                try {
+                    discount = utils.round_decimals(
+                        field_utils.parse.float(data.amount),
+                        2
+                    );
+                } catch (err) {
+                    // Not a number: warning below
+                }
+                if (isNaN(discount) || discount < 0 || discount >= prop.open_amount) {
+                    this.do_warn(
+                        _.str.sprintf(
+                            _t("The discount %s is not valid: it must be less than %s"),
+                            data.amount,
+                            prop.open_amount.toFixed(2)
+                        )
+                    );
+                } else if (
+                    discount !== prop.discount &&
+                    this._checkSettledTotal(prop, partial, discount)
+                ) {
+                    prop.custom_discount = discount;
+                    prop.apply_discount = discount > 0;
+                }
+            }
+            return this._computeLine(line);
+        },
+        /**
+         * Compute the discount shown on an invoice:
+         * - full invoice: the amount shown is net of the discount
+         * - amount typed with the pencil: it is taken from the payment, and the
+         *   discount is deducted from the invoice on top of it
+         * In both cases it is the discount of the whole invoice, unless the user
+         * typed another one.
+         *
+         * @override
+         */
+        _getMatchedAmount: function (prop, formatOptions) {
+            if (prop.term_discount === undefined) {
+                // Only entries in company currency can be edited
+                prop.term_discount =
+                    (!prop.amount_currency_str && prop.discount_amount) || 0;
+                prop.open_amount = utils.round_decimals(
+                    Math.abs(prop.amount) + prop.term_discount,
+                    2
+                );
+            }
+            if (!prop.term_discount) {
+                return this._super.apply(this, arguments);
+            }
+            var format = function (amount) {
+                return field_utils.format.monetary(amount, {}, formatOptions);
+            };
+            var sign = prop.amount < 0 ? -1 : 1;
+            var limit = prop.term_discount;
+            prop.discount =
+                prop.custom_discount === undefined ? limit : prop.custom_discount;
+            if (!prop.partial_amount) {
+                // Box ticked by default on a part only when the user typed a discount
+                prop.apply_discount = prop.custom_discount > 0;
+            }
+            prop.discount_str = format(prop.discount);
+            prop.discount_limit_str = format(limit);
+            // Half a cent: ignore float rounding
+            prop.discount_warning = prop.discount - limit > 0.005;
+
+            // Most that can be taken from the payment: a typed amount without the
+            // discount can go up to the whole open amount
+            prop.discount_amount =
+                prop.partial_amount && !prop.apply_discount ? 0 : prop.discount;
+            prop.discount_amount_str = format(prop.discount_amount);
+            prop.amount =
+                sign *
+                utils.round_decimals(prop.open_amount - prop.discount_amount, 2);
+            prop.amount_str = format(Math.abs(prop.amount));
+
+            prop.settled_str =
+                prop.partial_amount && prop.apply_discount
+                    ? format(Math.abs(prop.partial_amount) + prop.discount)
+                    : "";
+            return this._super.apply(this, arguments);
+        },
+        /**
+         * Discounts to post: {move line id: amount, or false to let the server
+         * calculate it}. The others are left to the automatic discount.
+         *
+         * @private
+         * @param {Object} line
+         * @returns {Object}
+         */
+        _getDiscountsToPost: function (line) {
+            var discounts = {};
+            var props = _.filter(line.reconciliation_proposition, function (prop) {
+                return !isNaN(prop.id) && prop.term_discount;
+            });
+            var value = function (prop) {
+                return prop.custom_discount === undefined
+                    ? false
+                    : prop.custom_discount;
+            };
+            _.each(props, function (prop) {
+                if (
+                    prop.partial_amount
+                        ? prop.apply_discount
+                        : prop.custom_discount !== undefined
+                ) {
+                    discounts[prop.id] = value(prop);
+                }
+            });
+            // The server gives no automatic discount once an amount is typed: ask for
+            // the ones shown on the other invoices, to post what the screen shows
+            var has_partial = _.some(line.reconciliation_proposition, "partial_amount");
+            if (!_.isEmpty(discounts) || (has_partial && !line.balance.amount)) {
+                _.each(props, function (prop) {
+                    if (!prop.partial_amount) {
+                        discounts[prop.id] = value(prop);
+                    }
+                });
+            }
+            return discounts;
+        },
+        /**
          * Return a boolean telling if load button needs to be displayed or not
          *
          * @returns {Boolean} true if load more button needs to be displayed
@@ -2048,6 +2286,7 @@ odoo.define("account.ReconciliationModel", function (require) {
             var process_reconciliations = [];
             // Amounts edited with the pencil: {move line id: amount to match}
             var partial_amounts = {};
+            var partial_discounts = {};
             var reconciled = [];
             _.each(handles, function (handle) {
                 var line = self.getLine(handle);
@@ -2086,6 +2325,7 @@ odoo.define("account.ReconciliationModel", function (require) {
                             partial_amounts[prop.id] = Math.abs(prop.partial_amount);
                         }
                     });
+                    _.extend(partial_discounts, self._getDiscountsToPost(line));
                     process_reconciliations.push({
                         id: null,
                         type: null,
@@ -2101,9 +2341,10 @@ odoo.define("account.ReconciliationModel", function (require) {
                     method: "process_move_lines",
                     args: [process_reconciliations],
                 };
-                if (!_.isEmpty(partial_amounts)) {
+                if (!_.isEmpty(partial_amounts) || !_.isEmpty(partial_discounts)) {
                     rpc_params.context = _.extend({}, session.user_context, {
                         partial_reconcile_amounts: partial_amounts,
+                        partial_reconcile_discounts: partial_discounts,
                     });
                 }
                 def = self._rpc(rpc_params);
@@ -2157,6 +2398,10 @@ odoo.define("account.ReconciliationModel", function (require) {
             if (prop) {
                 delete prop.partial_amount;
                 delete prop.partial_amount_str;
+                delete prop.apply_discount;
+                delete prop.custom_discount;
+                // Show again the calculated discount in the list
+                this._getMatchedAmount(prop, {currency_id: line.st_line.currency_id});
                 line.reconciliation_proposition = _.filter(
                     line.reconciliation_proposition,
                     function (p) {

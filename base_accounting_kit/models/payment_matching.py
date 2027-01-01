@@ -288,6 +288,9 @@ class AccountReconciliation(models.AbstractModel):
         Account = self.env['account.account']
         Currency = self.env['res.currency']
 
+        if excluded_ids:
+            # An invoice shown as one row is excluded with all its due dates
+            excluded_ids = self._get_invoice_open_lines(Account_move_line.browse(excluded_ids)).ids
         domain = self._domain_move_lines_for_manual_reconciliation(account_id, partner_id, excluded_ids, search_str)
         recs_count = Account_move_line.search_count(domain)
         lines = Account_move_line.search(domain, limit=limit, order="date_maturity desc, id desc")
@@ -296,7 +299,7 @@ class AccountReconciliation(models.AbstractModel):
         else:
             account = Account.browse(account_id)
             target_currency = account.currency_id or account.company_id.currency_id
-        return self._prepare_move_lines(lines, target_currency=target_currency,recs_count=recs_count)
+        return self._prepare_manual_move_lines(lines, target_currency=target_currency, recs_count=recs_count)
 
     @api.model
     def get_all_data_for_manual_reconciliation(self, partner_ids, account_ids):
@@ -312,7 +315,7 @@ class AccountReconciliation(models.AbstractModel):
             currency = account.currency_id or account.company_id.currency_id
             return {
                 'accounts': [{
-                    'reconciliation_proposition': self._prepare_move_lines(aml, target_currency=currency),
+                    'reconciliation_proposition': self._prepare_manual_move_lines(aml, target_currency=currency),
                     'company_id': account.company_id.id,
                     'currency_id': currency.id,
                     'mode': 'accounts',
@@ -464,7 +467,7 @@ class AccountReconciliation(models.AbstractModel):
             row['currency_id'] = currency.id
             partner_id = is_partner and row['partner_id'] or None
             rec_prop = aml_ids and self.env['account.move.line'].browse(aml_ids) or self._get_move_line_reconciliation_proposition(account.id, partner_id)
-            row['reconciliation_proposition'] = self._prepare_move_lines(rec_prop, target_currency=currency)
+            row['reconciliation_proposition'] = self._prepare_manual_move_lines(rec_prop, target_currency=currency)
             row['mode'] = mode
             row['company_id'] = account.company_id.id
 
@@ -487,7 +490,8 @@ class AccountReconciliation(models.AbstractModel):
 
         for datum in data:
             if len(datum['mv_line_ids']) >= 1 or len(datum['mv_line_ids']) + len(datum['new_mv_line_dicts']) >= 2:
-                self._process_move_lines(datum['mv_line_ids'], datum['new_mv_line_dicts'])
+                widget, mv_line_ids = self._expand_manual_move_lines(datum['mv_line_ids'])
+                widget._process_move_lines(mv_line_ids, datum['new_mv_line_dicts'])
 
             if datum['type'] == 'partner':
                 partners = Partner.browse(datum['id'])
@@ -587,6 +591,11 @@ class AccountReconciliation(models.AbstractModel):
             domain = expression.AND([domain,
             [('account_id.internal_type', 'not in', ['receivable', 'payable', 'liquidity'])]
             ])
+            # Sales, cost and stock lines are never matched with a bank line: without
+            # this, invoices already paid keep showing through their product lines
+            domain = expression.AND([domain, [('move_id.move_type', '=', 'entry')]])
+            if 'stock_move_id' in self.env['account.move']._fields:
+                domain = expression.AND([domain, [('move_id.stock_move_id', '=', False)]])
 
         # Domain factorized for all reconciliation use cases
         if search_str:
@@ -642,6 +651,116 @@ class AccountReconciliation(models.AbstractModel):
         return domain
 
     @api.model
+    def _get_line_discount(self, line, discount):
+        """ Share of the invoice discount shown on one of its due date lines.
+
+            The discount is computed on the whole invoice: an invoice with several
+            due dates must show it once in total, not once per line.
+        """
+        currency = line.company_id.currency_id
+        lines = line.move_id.line_ids.filtered(
+            lambda l: l.account_id == line.account_id and not l.reconciled).sorted('id')
+        total = sum(lines.mapped('amount_residual'))
+        if line not in lines or currency.is_zero(total):
+            return 0.0
+        shares = {l.id: currency.round(discount * l.amount_residual / total) for l in lines}
+        # The last line takes the rounding difference
+        shares[lines[-1].id] += currency.round(discount - sum(shares.values()))
+        return currency.round(shares[line.id])
+
+    @api.model
+    def _get_invoice_open_lines(self, lines):
+        """ Add to the lines the other open due dates of their invoice.
+
+            Only for payment terms with an early payment discount: the discount is
+            given on the whole invoice, so the invoice is matched as a whole.
+        """
+        result = lines
+        for line in lines:
+            move = line.move_id
+            if (
+                move.is_invoice()
+                and move.invoice_payment_term_id.is_discount
+                and line.account_id.internal_type in ('receivable', 'payable')
+                and not line.reconciled
+            ):
+                result |= move.line_ids.filtered(
+                    lambda l: l.account_id == line.account_id and not l.reconciled)
+        return result
+
+    @api.model
+    def _prepare_manual_move_lines(self, move_lines, target_currency=False, recs_count=0):
+        """ Same as _prepare_move_lines, with one row per invoice instead of one per
+            due date (see _get_invoice_open_lines). The row has the id and the date of
+            the first due date, and the total of all of them.
+        """
+        groups = []
+        done = self.env['account.move.line']
+        for line in move_lines:
+            if line not in done:
+                group = self._get_invoice_open_lines(line).sorted(lambda l: (l.date_maturity or l.date, l.id))
+                groups.append(group)
+                done |= group
+        recs_count = max(recs_count - len(move_lines) + len(groups), 0)
+
+        ret = []
+        for group in groups:
+            rows = self._prepare_move_lines(group, target_currency=target_currency, recs_count=recs_count)
+            row = rows[0]
+            if len(rows) > 1:
+                currency = target_currency or group[0].company_id.currency_id
+                line_currency = self.env['res.currency'].browse(row['currency_id'])
+                for field, field_currency in (
+                    ('debit', currency), ('credit', currency), ('total_amount', currency),
+                    ('amount_currency', line_currency), ('total_amount_currency', line_currency),
+                ):
+                    # The currency amounts are empty for lines in the target currency
+                    if row[field] != "":
+                        row[field] = field_currency.round(sum(r[field] for r in rows))
+                company_currency = group[0].company_id.currency_id
+                row['discount_amount'] = company_currency.round(sum(r['discount_amount'] for r in rows))
+                row['discount_amount_str'] = row['discount_amount'] > 0 and formatLang(
+                    self.env, row['discount_amount'], currency_obj=company_currency) or ""
+                row['amount_str'] = formatLang(self.env, row['debit'] or row['credit'], currency_obj=currency)
+                row['total_amount_str'] = formatLang(self.env, abs(row['total_amount']), currency_obj=currency)
+                for field in ('amount_currency', 'total_amount_currency'):
+                    row[field + '_str'] = row[field] and formatLang(
+                        self.env, abs(row[field]), currency_obj=line_currency) or ""
+            ret.append(row)
+        return ret
+
+    @api.model
+    def _expand_manual_move_lines(self, move_line_ids):
+        """ Replace the invoices shown as one row by all their open due dates.
+
+            An amount typed on the row (pencil) is spread over the due dates, the
+            earliest first; due dates that get nothing are left out.
+
+            :return: (widget with the updated context, move line ids)
+        """
+        partial_amounts = dict(self.env.context.get('partial_reconcile_amounts') or {})
+        ids = []
+        for line in self.env['account.move.line'].browse(move_line_ids):
+            if line.id in ids:
+                continue
+            group = self._get_invoice_open_lines(line).sorted(lambda l: (l.date_maturity or l.date, l.id))
+            if len(group) > 1 and str(line.id) in partial_amounts:
+                currency = line.company_id.currency_id
+                left = partial_amounts.pop(str(line.id))
+                for due_line in group:
+                    amount = currency.round(min(left, abs(due_line.amount_residual)))
+                    if currency.compare_amounts(amount, 0.0) > 0:
+                        partial_amounts[str(due_line.id)] = amount
+                        ids.append(due_line.id)
+                        left -= amount
+            else:
+                ids += [l.id for l in group if l.id not in ids]
+        widget = self
+        if partial_amounts:
+            widget = self.with_context(partial_reconcile_amounts=partial_amounts)
+        return widget, ids
+
+    @api.model
     def _prepare_move_lines(self, move_lines, target_currency=False, target_date=False, recs_count=0):
         """ Returns move lines formatted for the manual/bank reconciliation widget
 
@@ -692,7 +811,7 @@ class AccountReconciliation(models.AbstractModel):
                 discount_info = invoice.invoice_payment_term_id._check_payment_term_discount(
                     invoice=invoice, payment_date=payment_date
                 )
-                discount_amt = discount_info[0]
+                discount_amt = self._get_line_discount(line, discount_info[0])
                 if discount_amt > 0:
                     # Subtract discount while preserving correct sign
                     sign = -1 if amount < 0 else 1
@@ -758,11 +877,18 @@ class AccountReconciliation(models.AbstractModel):
                 sign = -1 if total_amount < 0 else 1
                 total_amount -= sign * discount_amt
 
+            # The amounts are already net of the discount: the widget shows it beside the label
+            ret_line['discount_amount'] = discount_amt
+            ret_line['discount_amount_str'] = discount_amt > 0 and formatLang(
+                self.env, discount_amt, currency_obj=company_currency) or ""
+
             ret_line['recs_count'] = recs_count
             ret_line['debit'] = amount > 0 and amount or 0
             ret_line['credit'] = amount < 0 and -amount or 0
             ret_line['amount_currency'] = amount_currency
             ret_line['amount_str'] = formatLang(self.env, abs(amount), currency_obj=target_currency)
+            ret_line['total_amount'] = total_amount
+            ret_line['total_amount_currency'] = total_amount_currency
             ret_line['total_amount_str'] = formatLang(self.env, abs(total_amount), currency_obj=target_currency)
             ret_line['amount_currency_str'] = amount_currency and formatLang(self.env, abs(amount_currency), currency_obj=line_currency) or ""
             ret_line['total_amount_currency_str'] = total_amount_currency and formatLang(self.env, abs(total_amount_currency), currency_obj=line_currency) or ""
@@ -889,7 +1015,18 @@ class AccountReconciliation(models.AbstractModel):
                     mv_line_dict['amount_currency'] = False
                 writeoff_lines += account_move_line._create_writeoff([mv_line_dict])
 
-            (account_move_line + writeoff_lines).reconcile()
+            if not self.env.context.get('partial_reconcile_amounts'):
+                # Deduct the write-off (e.g. an early payment discount) from the invoice
+                # before the payment: a payment larger than the invoice would otherwise
+                # cover all of it and leave the write-off unmatched
+                for writeoff in writeoff_lines:
+                    opposite = account_move_line.filtered(
+                        lambda l: not l.reconciled and l.balance * writeoff.balance < 0)
+                    if opposite:
+                        (opposite + writeoff).reconcile()
+            to_reconcile = (account_move_line + writeoff_lines).filtered(lambda l: not l.reconciled)
+            if len(to_reconcile) > 1:
+                to_reconcile.reconcile()
         else:
             account_move_line.reconcile()
 
